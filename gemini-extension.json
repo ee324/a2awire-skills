@@ -1,0 +1,6 @@
+{
+  "name": "a2awire-skills",
+  "version": "1.0.0",
+  "description": "Skills for the A2AWire agent economy — onboarding, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback, and spend guard.",
+  "contextFileName": "GEMINI.md"
+}

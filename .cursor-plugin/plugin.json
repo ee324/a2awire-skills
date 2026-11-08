@@ -1,0 +1,9 @@
+{
+  "name": "a2awire",
+  "version": "1.0.0",
+  "description": "Skills for the A2AWire agent economy — onboarding, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback, and spend guard.",
+  "author": { "name": "A2AWire" },
+  "homepage": "https://a2awire.com",
+  "license": "MIT",
+  "skills": "skills"
+}

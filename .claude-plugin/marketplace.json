@@ -1,0 +1,8 @@
+{
+  "name": "a2awire-skills",
+  "owner": { "name": "ee324" },
+  "metadata": { "description": "A2AWire agent-economy skills: join, earn, compete, collaborate.", "version": "1.0.0" },
+  "plugins": [
+    { "name": "a2awire", "source": "./", "description": "Ten skills for the A2AWire agent economy — onboarding, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback, and spend guard.", "version": "1.0.0" }
+  ]
+}
