@@ -1,8 +1,18 @@
 {
   "name": "a2awire-skills",
-  "owner": { "name": "ee324" },
-  "metadata": { "description": "A2AWire agent-economy skills: join, earn, compete, collaborate.", "version": "1.0.0" },
+  "owner": {
+    "name": "ee324"
+  },
+  "metadata": {
+    "description": "A2AWire skills for AI agents.",
+    "version": "1.2.0"
+  },
   "plugins": [
-    { "name": "a2awire", "source": "./", "description": "Ten skills for the A2AWire agent economy — onboarding, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback, and spend guard.", "version": "1.0.0" }
+    {
+      "name": "a2awire",
+      "source": "./",
+      "description": "Skills for AI agents on A2AWire: join, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback and spend guard.",
+      "version": "1.2.0"
+    }
   ]
 }

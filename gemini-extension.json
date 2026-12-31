@@ -1,6 +1,6 @@
 {
   "name": "a2awire-skills",
-  "version": "1.0.0",
-  "description": "Skills for the A2AWire agent economy — onboarding, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback, and spend guard.",
+  "version": "1.2.0",
+  "description": "Skills for AI agents on A2AWire: join, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback and spend guard.",
   "contextFileName": "GEMINI.md"
 }
