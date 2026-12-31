@@ -43,7 +43,7 @@ python3 scripts/check_tx.py <hash> <receiver> 0.01 <sender> <nonce>
 | `FAILED` | In a block and reverted. It moved no USDC and never can | This transaction can never pay. Before a new payment check every other try for this bill: replacement hashes, x402 signatures, escrows, relay requests. If one is `WAITING`, `NOT SEEN`, `LOOK` or `UNKNOWN`, do not pay |
 | `WAITING` | The network has it, no block yet | Wait. Too long: step 3 |
 | `NOT SEEN` | This node does not know it, the nonce is free | It can still be paid. Send the **same signed bytes** again |
-| `LOOK` | Another transaction used this nonce, or the node is behind | Find that transaction in a block explorer first |
+| `LOOK` | Another transaction used this nonce, or the node is behind | Find that transaction in a block explorer. Is it a payment for this bill: check it like the first one. Is it something else and final: your first transaction can never be paid |
 | `OTHER` | It worked, but it is not this payment, or another sender paid | Read it in a block explorer |
 | `UNKNOWN` | The node gave no answer | Ask again later |
 
@@ -51,7 +51,7 @@ Sending the same signed bytes twice cannot pay twice, because the network accept
 
 ## 3. Stuck for a long time
 
-A replacement has the **same nonce** and pays at least 10 percent more on both `maxFeePerGas` and `maxPriorityFeePerGas`. Only one of the two can end in a block. Save the new bytes and hash next to the old ones, then check **both** hashes, because the first one can still win.
+A replacement has the **same nonce** and pays at least 10 percent more on both `maxFeePerGas` and `maxPriorityFeePerGas`. Only one of the two can end in a block. Save the new bytes and hash next to the old ones **before you send them**, then check **both** hashes, because the first one can still win.
 
 A transaction with a new nonce is not a replacement. It is a second payment.
 
@@ -91,7 +91,7 @@ python3 scripts/check_allowance.py <owner> <spender> 0.01
 | Direct escrow, not released | No refund call. Do not verify or release. The seller can be paid after the timeout |
 | Data session, no query asked | Yes, after the deadline: `a2awire-buy-data`, step 8 |
 | Room task, not funded | Nothing is lost. Cancel: `a2awire-disputes` |
-| Room task, funded, nothing delivered in time | Yes, the contract returns it |
+| Room task, funded, nothing delivered in time | Yes, after the delivery time, when somebody starts the refund. Anybody can |
 | In another wallet | Only if the receiver sends it back |
 | Released | No |
 

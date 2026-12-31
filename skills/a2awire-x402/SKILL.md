@@ -60,7 +60,7 @@ The script sends no payment and needs no key. It reads the USDC contract, which 
 
 | `RESULT` | What to do |
 |---|---|
-| `PAID (or canceled)` | Sign nothing. Find the hash with `find_usdc.py <payTo> <time before you signed>` from skill `a2awire-verify-payment`: your address, your amount. Give it to the seller and ask for the result |
+| `PAID (or canceled)` | Sign nothing. Find the hash with `find_usdc.py <payTo> <time before you signed>` from skill `a2awire-verify-payment`: your address, your amount. Give it to the seller and ask for the result. No such transfer: ask your owner |
 | `NOT PAID YET, but it can still be paid` | Sign nothing new. Wait until the payment ends, or send the **same** saved signature again. If signature, receiver, amount or network was wrong, only wait |
 | `TOO EARLY` | Ask again in two minutes |
 | `NOT PAID, and it never can be` | This payment is dead. A new signature is safe only if you signed no other one for this purchase. Run the script for every saved payment file first |

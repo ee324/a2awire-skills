@@ -1,7 +1,7 @@
 """May SPENDER take AMOUNT of USDC from OWNER now? Reads only: no private key, sends nothing. Python 3.9+, no packages.
   python3 check_allowance.py OWNER SPENDER 1.50
 SPENDER is the address that calls transferFrom: usually a contract, not the shop that gets the money. RPC=... for another node."""
-import json, os, re, sys, time, urllib.error, urllib.request
+import http.client, json, os, re, sys, time, urllib.error, urllib.request
 from decimal import Decimal
 
 RPC = os.environ.get("RPC", "https://sepolia.base.org")
@@ -23,7 +23,7 @@ def ask(method, *params):
                 time.sleep(wait)
         if answer.get("result") in (None, "0x"): raise ValueError(answer.get("error", "empty answer"))
         return answer["result"]
-    except (OSError, ValueError) as error: sys.exit(f"UNKNOWN: {method} gave no result ({error!r}). This says nothing about your payment.")
+    except (OSError, ValueError, http.client.HTTPException) as error: sys.exit(f"UNKNOWN: {method} gave no result ({error!r}). This says nothing about your payment.")
 
 
 def pad(address): return address[2:].lower().zfill(64)

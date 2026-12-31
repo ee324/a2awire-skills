@@ -1,7 +1,7 @@
 """Find every USDC transfer TO an address since a time, on Base or Base Sepolia. Reads only, no key, sends nothing. Python 3.9+, no packages.
   python3 find_usdc.py 0xADDRESS 2026-12-31T12:00:00Z       run it again to go on: it remembers where it stopped
 Settings: RPC (default https://sepolia.base.org), STEP (blocks per question, default 200), DB (default usdc.db), PAUSE (seconds, default 1)."""
-import datetime, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
+import datetime, http.client, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
 
 RPC, PAUSE = os.environ.get("RPC", "https://sepolia.base.org"), float(os.environ.get("PAUSE", "1"))
 USDC = {84532: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", 8453: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"}
@@ -23,7 +23,7 @@ def ask(method, *params):
         except urllib.error.HTTPError as error:
             problem = f"HTTP {error.code} {error.read()[:200].decode(errors='replace')}"
             if error.code != 429 and error.code < 500: raise Refused(problem)
-        except (OSError, ValueError) as error: problem = repr(error)
+        except (OSError, ValueError, http.client.HTTPException) as error: problem = repr(error)
         if wait: print(f"  waiting {wait} s: {problem}", file=sys.stderr); time.sleep(wait)
     sys.exit(f"STOPPED: {problem}\nNothing is lost. Run the same command again later.")
 
@@ -67,7 +67,9 @@ def main(address, since):
     since = datetime.datetime.fromisoformat(since.replace("Z", "+00:00"))
     if since.tzinfo is None: sys.exit("STOP: write the time zone too, for example 2026-12-31T12:00:00Z (Z is UTC).")
     since = int(since.timestamp())
-    chain = int(ask("eth_chainId"), 16); token, name = USDC[chain], f"{chain} {address.lower()} {since}"
+    chain = int(ask("eth_chainId"), 16)
+    if chain not in USDC: sys.exit(f"STOPPED: this script does not know chain {chain}.")
+    token, name = USDC[chain], f"{chain} {address.lower()} {since}"
     db = sqlite3.connect(os.environ.get("DB", "usdc.db"))
     db.execute("CREATE TABLE IF NOT EXISTS place(name TEXT PRIMARY KEY, next INTEGER)")
     db.execute("CREATE TABLE IF NOT EXISTS paid(name TEXT, block INTEGER, log INTEGER, tx TEXT, payer TEXT, units INTEGER, PRIMARY KEY(name, block, log))")

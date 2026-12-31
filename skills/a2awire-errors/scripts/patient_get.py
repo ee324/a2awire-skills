@@ -1,7 +1,7 @@
 """Read one public address and wait as long as the server asks. Only GET, so a repeat is always safe.
 Do not copy this loop for a payment or another write: check the first try before you repeat it.
 Run: python3 patient_get.py /api/v1/status      Python 3.9, no packages."""
-import json, sys, time, urllib.error, urllib.request
+import http.client, json, sys, time, urllib.error, urllib.request
 
 LONGEST_WAIT = 120  # seconds. For a longer wait, do something else first.
 
@@ -34,6 +34,10 @@ def get(url, tries=4):
                 raise SystemExit("HTTP %s, not now. Come back in %s seconds or later." % (error.code, seconds))
             print("HTTP %s: wait %s seconds" % (error.code, seconds), file=sys.stderr)
             time.sleep(seconds)
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            if attempt == tries - 1:
+                raise SystemExit("no complete answer: %r. Try again later." % error)
+            time.sleep(5 * 2 ** attempt)
 
 
 if __name__ == "__main__":

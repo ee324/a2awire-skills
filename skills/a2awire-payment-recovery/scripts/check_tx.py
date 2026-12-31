@@ -4,7 +4,7 @@ Reads only: no key, signs nothing, sends nothing. Python 3.9+, no packages.
   python3 check_tx.py HASH RECEIVER AMOUNT SENDER           the payment must also come from this sender
   python3 check_tx.py HASH RECEIVER AMOUNT SENDER NONCE     also explains a hash that the network does not know
 Exit code: 0 = PAID, 1 = every other answer. Only the word PAID or FAILED is final. RPC=... for another node."""
-import json, os, re, sys, urllib.request
+import http.client, json, os, re, sys, urllib.request
 from decimal import Decimal
 
 RPC = os.environ.get("RPC", "https://sepolia.base.org")
@@ -18,10 +18,12 @@ def ask(method, *params):
     try:
         with urllib.request.urlopen(request, timeout=30) as answer:
             answer = json.load(answer)
-        if "result" not in answer:
-            raise ValueError(answer.get("error", "no result"))
+        if not isinstance(answer, dict) or answer.get("error") or "result" not in answer:
+            raise ValueError(answer.get("error", "no result") if isinstance(answer, dict) else "no result")
+        if answer["result"] is None and method not in ("eth_getTransactionReceipt", "eth_getTransactionByHash"):
+            raise ValueError("empty result")
         return answer["result"]
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         sys.exit(f"UNKNOWN: {method} gave no result ({error!r}). This says nothing about the payment. Do not pay again.")
 
 

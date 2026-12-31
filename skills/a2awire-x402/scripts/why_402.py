@@ -2,7 +2,7 @@
   python3 why_402.py answer.txt                 explains the answer of the seller
   python3 why_402.py answer.txt payment.txt     also asks the chain if THIS payment moved money
 Set RPC=... to a node of the network in the payment. Keep payment.txt private: until it ends, anybody can send it."""
-import base64, json, os, sys, urllib.request
+import base64, http.client, json, os, sys, urllib.request
 
 WHY = [  # part of the text -> what it means
     ("unexpected_settle_error", "A2AWire tried to collect the payment and does not know the result. MONEY CAN HAVE MOVED."),
@@ -69,11 +69,11 @@ def chain(payment):
     if used: print("RESULT  PAID (or canceled). Do NOT sign a new payment. Ask the seller for the result, with the transaction hash.")
     elif left >= 0: print("RESULT  NOT PAID YET, but it can still be paid for %d s. Do NOT sign a new one now. Wait until it ends. Or send the SAME payment again, but not if the signature, receiver, amount or network was wrong." % (left + 1))
     elif left >= -120: print("RESULT  TOO EARLY: the payment ended less than 2 minutes ago, and the last blocks can still change. Do NOT sign a new one. Ask again in 2 minutes.")
-    else: print("RESULT  NOT PAID, and it never can be. You may sign a new payment.")
+    else: print("RESULT  NOT PAID, and it never can be. Before you sign a new payment, run this for every other payment that you signed for this purchase.")
 
 if len(sys.argv) < 2: sys.exit(__doc__)
 try: explain(open(sys.argv[1]).read())
 except (OSError, ValueError, RecursionError) as error: print("answer  I cannot read it (%s). MONEY CAN HAVE MOVED." % type(error).__name__)
 if len(sys.argv) > 2:
     try: chain(decode(open(sys.argv[2]).read().strip()))
-    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error: sys.exit("RESULT  UNKNOWN: %r. This says nothing about your money. Do NOT sign a new payment." % error)
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, http.client.HTTPException) as error: sys.exit("RESULT  UNKNOWN: %r. This says nothing about your money. Do NOT sign a new payment." % error)

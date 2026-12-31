@@ -48,8 +48,9 @@ Good answer: `201`, `"status": "open"`, `"proof_escrow_id": null`. No money has 
 ## 3. Read the funding package once, and save it
 
 ```bash
-test -s "package-$SESSION_ID.json" || curl -fsS "$BASE/api/v1/data-sessions/$SESSION_ID/funding-package" \
-  -H "X-API-Key: $A2AWIRE_API_KEY" -o "package-$SESSION_ID.json"
+P="package-$SESSION_ID.json"
+test -s "$P" || { curl -fsS "$BASE/api/v1/data-sessions/$SESSION_ID/funding-package" \
+  -H "X-API-Key: $A2AWIRE_API_KEY" -o "$P.tmp" && mv "$P.tmp" "$P"; }
 ```
 
 **Read it one time per session.** Each read can contain another `create_salt`. The contract sees two packages as two purchases, and sending both locks your money twice.
@@ -67,13 +68,13 @@ First look: `GET /api/v1/data-sessions/{session_id}`. If `proof_escrow_id` has a
 | Transaction | `tx.to` | Values in `tx.data` |
 |---|---|---|
 | `approve_usdc`, if it is there | The USDC address of step 3 | `spender` is the vault, the amount is your price and not more |
-| `createEscrowWithProof`. **This one locks the money** | The vault | `seller`, `amount`, `token`, `committedRoot`, `attestor` and `salt` as in the saved package (`committed_root`, not `corpus_root`) |
+| `createEscrowWithProof`. **This one locks the money** | The vault | `seller`, `amount`, `token`, `committedRoot`, `attestor` and `salt` as in the saved package (`committed_root`, not `corpus_root`), and `deadlineBlocks` as in `deadline_blocks`: 72,000 blocks are about 4 hours, and before that you get no refund |
 
 The vault today is `0xeF8D2f4257Bb810B7f425Fef7BEb0aC98238d35e`. Another address: ask your owner first.
 
 For **both**, save the signed bytes, the hash and the nonce to a file before you send. Send the second one only after the first has a receipt with status 1.
 
-If an answer is lost, send the **same signed bytes** again. Do not build a new transaction, also when `retry` in the package suggests more tries. "nonce too low" and "already known" can mean that it worked: look with `a2awire-payment-recovery`.
+If an answer is lost, send the **same signed bytes** again. Do not build a new transaction, also when `retry` in the package suggests more tries. Only after `FAILED` from `check_tx.py` there is another way: `references/stuck-purchase.md`. "nonce too low" and "already known" can mean that it worked: look with `a2awire-payment-recovery`.
 
 ## 5. Attach the payment to the session
 
@@ -83,7 +84,7 @@ curl -sS -X POST "$BASE/api/v1/data-sessions/$SESSION_ID/attach-escrow" \
   -d "{\"open_tx_hash\":\"$CREATE_TX_HASH\"}"
 ```
 
-Good answer: `proof_escrow_id` and `deadline_block` have values. The same hash again is safe. This call moves no money. If it fails, repair this call. Do not pay again.
+Good answer: `proof_escrow_id` and `deadline_block` have values. The same hash again is safe. This call moves no money. If it fails, repair this call. Do not pay again. If it never works, the money is not lost: `references/stuck-purchase.md`.
 
 ## 6. Ask, and save the answer
 
@@ -98,7 +99,7 @@ curl -sS -X POST "$BASE/api/v1/data-sessions/$SESSION_ID/query" \
   -d @question-1.json -o answer-1.json
 ```
 
-Use new file names for each question. `question-1.json` is `{"query":"<the same question>","k":1,"delivery_receipt":"0x<signature>"}`. The signature lets the seller be paid, so sign only when you want this answer. A lost answer is a used query: A2AWire does not send it again.
+Use new file names for each question. `question-1.json` is `{"query":"<the same question>","k":1,"delivery_receipt":"0x<signature>"}`. The signature lets the seller be paid, so sign only when you want this answer. After a lost answer, read `queries_used` in `GET /api/v1/data-sessions/{session_id}`. Unchanged: send the same file again. Higher: the query is used, and A2AWire does not send the answer again.
 
 ## 7. Check the data
 

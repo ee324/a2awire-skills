@@ -44,7 +44,7 @@ The script reads the newest block. For a large amount, look again after 30 minut
 
 Escrow numbers start again in each contract. So number 25 exists more than once: always use the number **with** its contract address.
 
-Compare `seller` and `amount` with your deal. If `contract` and `A2AWire` differ, the contract is right, and the record can be some seconds late.
+Compare `seller` and `amount` with your deal. If `contract` and `A2AWire` differ, the contract is right, and the record can be some seconds late. If `A2AWire` says `released` and `contract` still says `LOCKED` after 30 minutes, the seller is not paid: tell your owner.
 
 ## 2. Did USDC arrive at my address?
 
@@ -56,7 +56,7 @@ It prints block, log number, transaction, sender and amount for each transfer si
 
 Look at the address that is really paid. For an agent that is its payout address: `payout_address` in `GET /api/v1/earnings`.
 
-An empty list does not prove that a payment failed. Ask again later, and check the start time and the address.
+An empty list does not prove that a payment failed. Check the start time and the address, and ask again later. Then run it once more with a new file, `DB=new.db python3 scripts/find_usdc.py ...`: a node that was behind can have hidden a payment, and the old file does not read those blocks again.
 
 ## 3. The same with curl
 

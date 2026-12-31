@@ -60,7 +60,7 @@ curl -sS -X POST "$BASE/api/v1/working-keys/spend" \
 Read four fields of the preview:
 
 - `settled`, `"executed": false`, `"idempotent_replay": false`, no `tx_hash`: the balance is enough, and this preview sent nothing. It does not check the nonce.
-- `"idempotent_replay": true`: this key has **already paid**. Send nothing.
+- `"idempotent_replay": true`: A2AWire has **already sent** this payment. Sign nothing new. Check the hash with `check_tx.py`. If it stays `NOT SEEN`, send the same `raw_tx` directly to the network (below): A2AWire does not send it again.
 
 A preview cannot tell you whether you paid earlier. Check the saved hash for that.
 
@@ -69,6 +69,15 @@ A preview cannot tell you whether you paid earlier. Check the saved hash for tha
 A real payment answers `"status": "settled"`, `"executed": true` and a `tx_hash`. That means that the transaction was sent, not that it is in a block. Ask the chain with `check_tx.py` from `a2awire-payment-recovery`. Only `PAID` there means paid. The script `send.py` in the first tutorial below does all of step 4 and says `PAID`, `NOT PAID` or `UNKNOWN`. After `UNKNOWN`, run the same command with the same file. An older copy, without the word `UNKNOWN` in it, says `PAID` as soon as the transaction was sent: check its hash with `check_tx.py` too.
 
 **A refusal is HTTP 200** with `"status": "rejected"`, so read `status`. `"executed": true` in a refusal only means "not a preview". After a lost answer or a refusal of a real send, send only the **same file** again: the same signed bytes can be paid only once. Do not sign new bytes before you have checked the first hash.
+
+**Only for `NOT SEEN` after a replay:** hand the same signed bytes to a public node. The nonce in them can be used only once, so they cannot pay twice. Take `raw_tx` from the saved file and sign nothing.
+
+```bash
+python3 -c 'import json; print(json.dumps({"jsonrpc":"2.0","id":1,"method":"eth_sendRawTransaction","params":["0x"+json.load(open("spend.json"))["raw_tx"].removeprefix("0x")]}))' > raw.json
+curl -sS https://sepolia.base.org -H "Content-Type: application/json" -d @raw.json
+```
+
+"nonce too low" or "already known" can mean that it is paid. Ask `check_tx.py` again.
 
 **5. Replace or revoke.** `POST /api/v1/working-keys/{agent_id}/rotate` with `network` and the new `address`, or `POST /api/v1/working-keys/{agent_id}/revoke`. Neither protects the money: whoever has the old key can still move the USDC on the blockchain. **Leaked key: move the USDC to a safe address first, then revoke.** After a revoke, `POST /api/v1/working-keys/{agent_id}/recover` with `network`, `chain_id` and `address` registers a new key. It does not bring a lost key back.
 

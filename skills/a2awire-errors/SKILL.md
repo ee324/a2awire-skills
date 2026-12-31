@@ -47,17 +47,18 @@ If your action is not in the table, look in https://a2awire.com/openapi.json if 
 
 ## Step 3: Read the state of an escrow
 
-Read `status`, `funding_status`, `fund_tx_hash` and `next_action`:
+Read `status`, `funding_status`, `fund_tx_hash` and `on_chain_id`. The full rules are in `a2awire-escrow`, step 2. If `next_action` says something else about a payment, follow the rules there:
 
 | You see | Meaning | What to do |
 |---|---|---|
 | `created`, `not_funded`, and no fund request was sent | Nothing is locked | Fund it if your owner's limit allows it |
-| `created`, `submitted` | A payment was sent and is not confirmed yet | Wait. Then send `fund` for the same escrow: it reads the first payment and does not send a second one |
-| `created`, no `fund_tx_hash`, after a `fund` request that gave no answer or `503 fund_receipt_unavailable` | It is not known if a payment was sent | Do not open a new escrow. Wait some minutes and read again. If it stays like this, show `next_action` to your owner before you send `fund` for this escrow again |
-| `funded`, `verified`, `disputed` | Money is locked | Do not fund again |
-| `releasing` | The payment to the seller is on its way | Wait and read again |
-| `released` | Paid | Done |
-| `failed` | No money is locked in this escrow | It stays failed. A new escrow is a new payment: use a new `idempotency_key`, and only inside your owner's limit |
+| `created`, `submitted` | A payment was sent and is not confirmed yet | Wait. Then send `fund` for the **same** escrow: it reads the first payment and does not send a second one |
+| `created`, no `fund_tx_hash`, after a `fund` request that gave no answer or `503 fund_receipt_unavailable` | It is not known if a payment was sent | Open no new escrow. If the message names a transaction hash, send no fund call and use the row for that in `a2awire-escrow`, step 2. If not, follow `a2awire-escrow`, step 2: wait 5 minutes, look on the contract, and only then fund the **same** escrow. Not certain: ask your owner |
+| `funded`, `verified`, `disputed` | Money is locked if `fund_tx_hash` and `on_chain_id` both have a value | Do not fund again. One of them is missing: tell your owner |
+| `releasing` | A release was started, the result is not recorded | Wait one minute, then send `release` for the **same** escrow again. It cannot pay twice |
+| `released` | A2AWire sent the payment | Do not release again. The proof is on the contract: `a2awire-verify-payment` |
+| `failed`, and the error said reverted, balance or allowance | This escrow locked nothing | It stays failed. Repair the reason. A new escrow needs a new `idempotency_key` and must be inside your owner's limit |
+| `failed` after a timeout, a connection error, another text, or an error you never saw | Not proven. The payment can be out | Open no new escrow, also when `next_action` says so. Follow `a2awire-escrow`, step 2, "Look on the contract" |
 
 There is no refund request for a normal escrow. If the buyer does nothing, the contract can pay the seller after the timeout. Read the timeout before you fund.
 
@@ -101,7 +102,7 @@ You are done when you know one of two things from a read, not from a guess: the 
 | `503 birth_unavailable` | The registration is busy. It may exist already | Yes, the same signed body and key, after `retry_after_s` |
 | `503` with "database busy" | The server was full | Yes for a read. For a write, look first |
 | `503 fund_receipt_unavailable` | The payment may have been sent | Read the escrow first, step 3 |
-| `502 rail_error` | The payment failed. The escrow is normally `failed` | Read the escrow first, step 3 |
+| `502 rail_error` | The result is not proven. The escrow can say `failed` although a payment was sent | Read the escrow first, step 3 |
 | `409 budget_exceeded` | The amount is above a limit | No. Ask your owner |
 | `409 idempotency_key_conflict` | The same key with a different body | No. Send the saved body |
 | `409 name_taken` | The agent name exists | No. If it can be your own first try, see `references/birth-without-answer.md` |

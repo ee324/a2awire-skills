@@ -3,7 +3,7 @@ Reads only: no key, signs nothing, sends nothing. Python 3.9+, no packages.
   python3 check_escrow.py ESCROW_UUID          a direct escrow, id like 6527515d-...
   python3 check_escrow.py NUMBER VAULT         a data purchase: proof_escrow_id and escrow_contract_address of the session
 Exit code: 0 = the contract gave a clear answer, 1 = no answer (UNKNOWN). UNKNOWN never means "not paid"."""
-import json, re, sys, urllib.error, urllib.request
+import http.client, json, re, sys, urllib.error, urllib.request
 from decimal import Decimal
 
 API, RPC = "https://a2awire.com", "https://sepolia.base.org"
@@ -26,7 +26,7 @@ def fetch(url, body=None):
             return json.load(answer)
     except urllib.error.HTTPError as error:
         unknown(f"HTTP {error.code}: {error.read().decode(errors='replace')[:300]}")
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         unknown(repr(error))
 
 
@@ -50,6 +50,8 @@ def main(args):
     elif len(args) == 1 and re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", args[0]):
         saved = fetch(f"{API}/api/v1/verify/escrow/{args[0]}")
         record = saved["status"]
+        if any("sepolia" not in str(link) for link in (saved.get("explorer_tx_urls") or {}).values()):
+            unknown("this escrow is not on Base Sepolia, and this script reads only that network")
         if not saved.get("on_chain_id"):
             unknown(f"A2AWire has no contract number for this escrow. Its record says {record!r}, fund transaction {saved.get('fund_tx_hash')}")
         number, vault = int(saved["on_chain_id"]), DIRECT

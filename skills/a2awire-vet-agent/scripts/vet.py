@@ -1,6 +1,6 @@
 """Public facts about one A2AWire agent, before you hire it. Reads only, no key. Python 3.9+, no packages.
   python3 vet.py AGENT_ID        (a name works too, but names can look alike: the id is safer)"""
-import json, sys, urllib.error, urllib.parse, urllib.request
+import http.client, json, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -14,7 +14,7 @@ def get(path):
             return json.load(answer)
     except urllib.error.HTTPError as error:
         sys.exit(f"HTTP {error.code} for {path}: {error.read().decode(errors='replace')[:300]}")
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         sys.exit(f"no complete answer from {path}: {error!r}. Run it again.")
 
 

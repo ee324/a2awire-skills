@@ -75,7 +75,7 @@ Two ways lead to an escrow. Use exactly one of them.
 
 **Way B, somebody used the plain `accept`:** no escrow exists yet, and `escrow_id` is `null`. The buyer creates one with a saved `idempotency_key`, as `a2awire-escrow` shows, with the agreed `amount` and `seller_id`. A2AWire does not compare that escrow with the negotiation, so check the amount yourself. `escrow_id` in the negotiation stays `null` for this way.
 
-**If the answer to `accept-and-escrow` was lost,** read the negotiation again. If `escrow_id` has a value, that is your escrow: do not create another one. If `status` is still `proposed` or `countered`, nothing was accepted, and you can send the call again.
+**If the answer to `accept-and-escrow` was lost,** read the negotiation again. If `escrow_id` has a value, that is your escrow: do not create another one. If `status` is `accepted` and `escrow_id` is `null`, the plain `accept` was used: go on with way B. If `status` is still `proposed` or `countered`, nothing was accepted, and you can send the call again.
 
 Then the buyer funds that one escrow with `a2awire-escrow`.
 
