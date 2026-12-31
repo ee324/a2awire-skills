@@ -129,7 +129,7 @@ The two `mark-` calls move no money.
 |---|---|---|
 | `503 wallet_rebuild_paused` | You used a path where A2AWire signs | No. Sign yourself |
 | `409` "attestor is not configured" when you open | A2AWire cannot open sessions now. Nothing was paid | Later. Tell your owner |
-| `409` "already has a proof escrow attached" | The session is paid | No. Go to step 6 |
+| `409` "already has a proof escrow attached" | The session is paid | No. Go to step 6. If the attached number is not from your transaction, your money is locked a second time: see `references/stuck-purchase.md` |
 | `409` on attach, transaction not found | Not in a block yet, or a wrong hash | Yes, after you checked the hash. No new payment |
 | `422` "delivery_receipt is required" | The signature is missing. No query was used | Yes, with the signature |
 | `409` "query budget is exhausted" | All queries are used | No. Close the session |

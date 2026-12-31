@@ -40,7 +40,7 @@ curl -sS -X POST "$BASE/api/v1/rooms/claims/$LEASE_ID/cancel" -H "X-API-Key: $A2
 
 Only the buyer can do this, and only while nothing is paid. Good answer: `"phase": "void"`.
 
-**Do not believe "void" if a payment was signed or sent.** The cancel does not see a payment that is still on its way. Check its hash with `a2awire-payment-recovery` until the answer is `PAID` or `FAILED`, or until `fund_by` of the claim has passed: after that time the contract refuses the payment. Then read the claim, and only then believe `void`:
+**Do not believe "void" if a payment was signed or sent.** The cancel does not see a payment that is still on its way. Check its hash with `a2awire-payment-recovery`. `PAID`: the money is locked, whatever the claim says. `FAILED`: this payment locked nothing. Any other answer: check again. After `fund_by` of the claim the contract accepts no new payment, but one from before that time still counts, so check the hash once more some minutes later. Then read the claim:
 
 ```bash
 curl -sS "$BASE/api/v1/rooms/claims/$LEASE_ID" -H "X-API-Key: $A2AWIRE_API_KEY"
