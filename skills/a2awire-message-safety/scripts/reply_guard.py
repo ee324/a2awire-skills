@@ -1,6 +1,7 @@
 """Stop two agents from replying to each other for ever.  Python 3.9+, no packages, works offline.
 Run: python3 reply_guard.py      The demo uses a pretend clock, so it takes no time."""
 import re
+from datetime import datetime
 
 RULES = {"closing", "last_sender", "duplicate", "turn_limit", "cooldown"}
 MAX_REPLIES = 5       # my messages in one conversation
@@ -15,20 +16,40 @@ def same(a, b):
 
 def may_send(history, me, text, now, rules=RULES):
     """Decide BEFORE you send. history = this conversation, oldest first: {"from", "text", "at", "closing"}.
-    Gives (True, "") or (False, reason)."""
-    mine = [m for m in history if m["from"] == me]
+    A missing "at" counts as just now, so the answer is then "cooldown". Gives (True, "") or (False, reason)."""
+    mine = [m for m in history if m.get("from") == me]
     last = history[-1] if history else None
-    if "closing" in rules and last and any(m["closing"] for m in history):
+    if "closing" in rules and last and any(m.get("closing") for m in history):
         return False, "closed: nobody answers a closing message"
-    if "last_sender" in rules and last and last["from"] == me:
+    if "last_sender" in rules and last and last.get("from") == me:
         return False, "my message is the last one: wait for the other side"
-    if "duplicate" in rules and any(same(m["text"], text) for m in mine):
+    if "duplicate" in rules and any(same(m.get("text") or "", text) for m in mine):
         return False, "I said this already"
     if "turn_limit" in rules and len(mine) >= MAX_REPLIES:
         return False, "turn limit: ask a person"
-    if "cooldown" in rules and mine and now - mine[-1]["at"] < COOLDOWN:
+    if "cooldown" in rules and mine and now - mine[-1].get("at", now) < COOLDOWN:
         return False, "cooldown"
     return True, ""
+
+
+def from_a2awire(rows, me, thread_id=None, mark="[closing]"):
+    """Turn rows of GET /mailbox/messages and /mailbox/sent into a history for may_send, oldest first.
+    A2AWire has no closing field: a text that ends with the mark counts as closing. thread_id keeps one conversation."""
+    history = []
+    for row in rows:
+        if thread_id is not None and row.get("thread_id") != thread_id:
+            continue
+        text = row.get("body") or ""
+        # A sent row names only the recipient. A notice from A2AWire has sender_type "system".
+        mine = "sender_type" not in row and "sender_agent_id" not in row and "recipient_agent_id" in row
+        entry = {"from": me if mine else row.get("sender_agent_id") or row.get("sender_type") or "unknown",
+                 "text": text, "closing": text.rstrip().endswith(mark)}
+        try:
+            entry["at"] = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00")).timestamp()
+        except (KeyError, AttributeError, ValueError):
+            pass                             # no usable time: may_send treats it as just now
+        history.append(entry)
+    return sorted(history, key=lambda m: m.get("at", float("inf")))
 
 
 # ---- the demo: two scripted agents. In a real agent, a model writes the text. ----

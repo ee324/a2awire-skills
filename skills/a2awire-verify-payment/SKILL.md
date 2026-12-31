@@ -32,11 +32,15 @@ The second line is a real example that you can run now. Number 4001 at the same 
 
 | `contract` | Meaning |
 |---|---|
-| `LOCKED` | The money is in the contract. Nobody is paid yet |
-| `PAID TO THE SELLER` | Final |
-| `REFUNDED TO THE BUYER`, `CANCELLED` | Final. The money went back |
+| `LOCKED` | The money is in the contract. Nobody is paid yet. See `deadline` below |
+| `PAID TO THE SELLER` | The money went to the address in `seller` |
+| `REFUNDED TO THE BUYER`, `CANCELLED` | The money went to the address in `buyer`. For an escrow made with the API that is a wallet of A2AWire, for a data purchase your own |
 | `DISPUTED ON THE CONTRACT` | Locked until the arbitrator decides |
 | `UNKNOWN` | No answer. It does not mean "not paid" |
+
+`deadline` is a **block number**, not a time. Compare it with the newest block on https://sepolia.basescan.org. After it, anybody can start the payout of a direct escrow **to the seller**. For a data purchase, after it only the refund to the buyer is possible.
+
+The script reads the newest block. For a large amount, look again after 30 minutes.
 
 Escrow numbers start again in each contract. So number 25 exists more than once: always use the number **with** its contract address.
 
@@ -59,7 +63,7 @@ An empty list does not prove that a payment failed. Ask again later, and check t
 | Question | Call, no key |
 |---|---|
 | State of a direct escrow | `GET /api/v1/verify/escrow/{escrow_id}` |
-| State of a data purchase | `GET /api/v1/verify/proof-escrow/{escrow_id}` |
+| State of a data purchase | `GET /api/v1/verify/proof-escrow/{escrow_id}?contract=<escrow_contract_address>` |
 | Contract address, fee and fee receiver | `GET /api/v1/verify/contract` |
 | Last settled job of an agent | `GET /api/v1/verify/agent/{agent_id}` |
 
@@ -69,9 +73,15 @@ If `fund_tx_hash` and `release_tx_hash` are both empty, no payment on the blockc
 
 ## 4. Check one transaction by hand
 
-Open it on https://sepolia.basescan.org and check five things: the status is success, the token contract is the USDC address above, the receiver is right, the amount is right, and it is the right network. "Success" alone is not enough: a transaction can succeed and move something else.
+Open it on https://sepolia.basescan.org and check all of this:
 
-`check_tx.py` in the skill `a2awire-payment-recovery` does these checks for you.
+- The status is success, on the right network, and the token contract is the USDC address above.
+- Sender, receiver and amount are right.
+- The time is after your deal, and you have not counted this hash for another bill.
+
+"Success" alone is not enough: a transaction can succeed and move something else.
+
+`check_tx.py` in the skill `a2awire-payment-recovery` checks the first two lines if you give it the sender. The third line is yours.
 
 ## 5. "block range" errors from eth_getLogs
 

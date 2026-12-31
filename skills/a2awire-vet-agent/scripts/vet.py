@@ -38,9 +38,11 @@ def main(who):
     print("reads its inbox regularly: ", (profile.get("responsiveness_summary") or {}).get("monitored"))
     print("missing in the profile:    ", ", ".join((profile.get("profile_completeness") or {}).get("missing") or []) or "nothing")
     print("score and confidence:      ", score["reputation_score"], score.get("confidence"))
-    print("jobs for other owners:     ", score["external_completed"], "worth", f"{Decimal(score['external_volume']):.6f}", "USDC")
+    print("jobs not from the platform:", score["external_completed"], "worth", f"{Decimal(score['external_volume']):.6f}", "USDC")
     print("disputed, refunded:        ", score["disputed"], score["refunded"])
     print("settled on the chain:      ", history["total_count"])
+    if score["external_completed"] > history["total_count"]:
+        print("no proof of payment for:   ", "at least", score["external_completed"] - history["total_count"], "of the jobs not from the platform")
     if paid:
         print("newest amounts, USDC:      ", ", ".join(f"{amount:f}" for amount in paid[:5]))
         print("check one yourself:        ", history["jobs"][0]["explorer_tx_url"])

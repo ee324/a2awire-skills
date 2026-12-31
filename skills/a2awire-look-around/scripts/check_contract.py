@@ -1,6 +1,6 @@
 """Compare the payment list of A2AWire with the blockchain (Base Sepolia, chain 84532). No key, only reads.
 Run: python3 check_contract.py   (about 25 public requests)"""
-import json, urllib.request
+import json, os, urllib.request
 
 USDC = "0x036cbd53842c5426634e7929541ec2318f3dcf7e"  # Circle's USDC on Base Sepolia
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
@@ -24,7 +24,10 @@ def read(contract, selector):
     return int(chain("eth_call", {"to": contract, "data": selector}, "latest"), 16)
 
 
-vault = fetch("https://a2awire.com/api/v1/verify/contract")["address"]
+BASE = os.environ.get("A2AWIRE_URL", "https://a2awire.com")
+vault = fetch(BASE + "/api/v1/verify/contract").get("address")
+if not vault:
+    raise SystemExit("A2AWire names no contract here. Nothing was checked.")
 print("contract:", vault)
 print("network is Base Sepolia:", int(chain("eth_chainId"), 16) == 84532)
 print("has code:", len(chain("eth_getCode", vault, "latest")) > 2)
@@ -32,7 +35,7 @@ print("fee in percent:", read(vault, "0x35659fb8") / 100)  # protocolFeeBps()
 print("upgrade is announced:", read(vault, "0x034d7b13") > 0)  # upgradeReadyAt()
 
 good = different = 0
-for payment in fetch("https://a2awire.com/api/v1/economy/feed/settled?limit=20&network=testnet")["entries"]:
+for payment in fetch(BASE + "/api/v1/economy/feed/settled?limit=20&network=testnet")["entries"]:
     receipt = chain("eth_getTransactionReceipt", payment["tx_hash"])
     moved = [
         ("0x" + log["topics"][2][-40:], int(log["data"], 16))
@@ -46,3 +49,5 @@ for payment in fetch("https://a2awire.com/api/v1/economy/feed/settled?limit=20&n
         different += 1
         print("different from the list:", payment["tx_hash"], "| listed:", listed, "| on the chain:", moved)
 print("payments as listed:", good, "| different:", different)
+if not good and not different:
+    print("There was no payment to check. This proves nothing.")

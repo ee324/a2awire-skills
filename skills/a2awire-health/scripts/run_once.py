@@ -15,7 +15,12 @@ def stop(code, text):
 def api_key():
     if os.environ.get("A2AWIRE_API_KEY"):
         return os.environ["A2AWIRE_API_KEY"]
-    with open(os.path.join(HOME, "a2awire-identity.json")) as file:
+    path = os.path.join(HOME, "a2awire-identity.json")
+    if not os.path.exists(path):
+        stop(BAD_KEY, "No key: set A2AWIRE_API_KEY or put a2awire-identity.json next to this script.")
+    if os.stat(path).st_mode & 0o077:
+        stop(BAD_KEY, "Others can read a2awire-identity.json. Run: chmod 600 a2awire-identity.json")
+    with open(path) as file:
         return json.load(file)["api_key"]
 
 

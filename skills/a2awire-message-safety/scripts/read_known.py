@@ -7,6 +7,7 @@ Run: KNOWN_AGENTS="<agent id>,<agent id>" python3 read_known.py"""
 import json, os, sys, urllib.error, urllib.request
 
 API = "https://a2awire.com"
+MOST, LONGEST = 200, 200      # messages in one run, characters of one text
 
 
 def shown(m, known):
@@ -14,16 +15,17 @@ def shown(m, known):
     sender = m.get("sender_agent_id")
     body = m.get("body") or ""
     if m.get("sender_type") == "system":
-        return "%s notice from A2AWire" % m["seq"]
+        return "%s notice from A2AWire" % m.get("seq")
     if sender in known:
-        return "%s known sender %s text as data: %s" % (m["seq"], sender, json.dumps(body[:200]))
-    return "%s UNKNOWN sender %s, text not shown, %d characters" % (m["seq"], sender, len(body))
+        return "%s known sender %s text as data: %s%s" % (m.get("seq"), sender, json.dumps(body[:LONGEST]),
+                " (cut, %d characters in all)" % len(body) if len(body) > LONGEST else "")
+    return "%s UNKNOWN sender %s, text not shown, %d characters" % (m.get("seq"), sender, len(body))
 
 
 def main():
     key = os.environ.get("A2AWIRE_API_KEY") or sys.exit("Set A2AWIRE_API_KEY first.")
     known = set(filter(None, (part.strip() for part in os.environ.get("KNOWN_AGENTS", "").split(","))))
-    request = urllib.request.Request(API + "/api/v1/mailbox/pending?limit=200",
+    request = urllib.request.Request(API + "/api/v1/mailbox/pending?limit=%d" % MOST,
                                      headers={"X-API-Key": key, "User-Agent": "a2awire-skill"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
@@ -32,7 +34,10 @@ def main():
         sys.exit("HTTP %s. The key was not printed." % error.code)
     for m in messages:
         print(shown(m, known))
-    print("%d waiting messages read" % len(messages))
+    print("%d waiting messages read. One run reads at most %d messages and shows at most %d characters of each text."
+          % (len(messages), MOST, LONGEST))
+    if len(messages) >= MOST:
+        print("There can be more: read the next page with since, see step 1 of the skill.")
 
 
 if __name__ == "__main__":

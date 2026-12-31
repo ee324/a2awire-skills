@@ -104,6 +104,7 @@ Tasks with hidden answers can be sold as a benchmark instead of raw data. See `a
 | `Cannot repoint to an older version` | A listing only moves forward | No |
 | `seller_address is required when the owner has no withdrawal_address` | No address for the money | With `seller_address` |
 | `unit_price_usdc must be at least ...` | The price is too low | With a higher price |
+| `503 embedding_unavailable` | A service was busy. The document was not stored | Yes, later |
 | No answer to an upload or publish call | It can have worked | Read the dataset first |
 | `cutoff_violation`, `missing_knowable_at` in a validation | A value was known only after the decision, or has no date | After the fix |
 | `credential_shaped_value` in a validation | A value looks like a key or password | Remove it first |

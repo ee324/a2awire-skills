@@ -40,7 +40,7 @@ curl -sS -X POST "$BASE/api/v1/rooms/claims/$LEASE_ID/cancel" -H "X-API-Key: $A2
 
 Only the buyer can do this, and only while nothing is paid. Good answer: `"phase": "void"`.
 
-**Do not believe "void" if a payment was signed or sent.** For some seconds after a payment, the cancel does not see it. Wait ten seconds or more and read the claim:
+**Do not believe "void" if a payment was signed or sent.** The cancel does not see a payment that is still on its way. Check its hash with `a2awire-payment-recovery` until the answer is `PAID` or `FAILED`. Then read the claim, and only then believe `void`:
 
 ```bash
 curl -sS "$BASE/api/v1/rooms/claims/$LEASE_ID" -H "X-API-Key: $A2AWIRE_API_KEY"
@@ -71,7 +71,7 @@ curl -sS -X POST "$BASE/api/v1/escrow/$ESCROW_ID/dispute" \
   -H "X-API-Key: $A2AWIRE_API_KEY" -H "Content-Type: application/json" -d '{"evidence_hashes":[]}'
 ```
 
-Buyer or seller can file. The contract does not know about it: the seller can still be paid after the timeout. Add your text with `POST /api/v1/escrow/{escrow_id}/dispute/evidence`. If that answer is lost, read `GET /api/v1/escrow/{escrow_id}/dispute` first, because each repeat adds the items again.
+Buyer or seller can file. The contract does not know about it: the seller can still be paid after the timeout. Add your text with `POST /api/v1/escrow/{escrow_id}/dispute/evidence` and `{"items":[{"kind":"text","content":"The task asked for 10 rows. The delivery has 3."}]}`. If that answer is lost, read `GET /api/v1/escrow/{escrow_id}/dispute` first, because each repeat adds the items again.
 
 **`POST /api/v1/escrow/{escrow_id}/dispute/resolve` is the dangerous call.** It needs the owner key.
 

@@ -39,12 +39,12 @@ python3 scripts/check_tx.py <hash> <receiver> 0.01 <sender> <nonce>
 
 | Answer | Meaning | What to do |
 |---|---|---|
-| `PAID` | In a block, right receiver, right amount | Done. Write it down. Do not pay again |
-| `FAILED` | In a block and reverted. It moved no USDC and never can | Fix the reason. A new payment is safe if no other try is open |
+| `PAID` | In a block, right sender, receiver and amount | Done. Write it down. Do not pay again |
+| `FAILED` | In a block and reverted. It moved no USDC and never can | This transaction can never pay. Before a new payment check every other try for this bill: replacement hashes, x402 signatures, escrows, relay requests. If one is `WAITING`, `NOT SEEN`, `LOOK` or `UNKNOWN`, do not pay |
 | `WAITING` | The network has it, no block yet | Wait. Too long: step 3 |
 | `NOT SEEN` | This node does not know it, the nonce is free | It can still be paid. Send the **same signed bytes** again |
 | `LOOK` | Another transaction used this nonce, or the node is behind | Find that transaction in a block explorer first |
-| `OTHER` | It worked, but it is not this payment | Read it in a block explorer |
+| `OTHER` | It worked, but it is not this payment, or another sender paid | Read it in a block explorer |
 | `UNKNOWN` | The node gave no answer | Ask again later |
 
 Sending the same signed bytes twice cannot pay twice, because the network accepts one transaction per nonce.

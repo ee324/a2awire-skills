@@ -1,5 +1,6 @@
 """A small MCP client for new servers (no session) and old servers (session id).  Python 3.9+, no packages.
-Run: python3 mcp_any.py URL TOOL JSON [seconds to wait before a second call]"""
+Run: python3 mcp_any.py URL TOOL JSON [seconds to wait before a second call]
+On the command line it sends no key (guest) and prints only the first 50 characters of a result."""
 import json, sys, time, urllib.error, urllib.request
 
 NEW, OLD = "2026-07-28", "2025-11-25"
@@ -86,7 +87,9 @@ if __name__ == "__main__":
     print("new style, no session" if server.modern else "old style, version %s, session id: %s" % (server.version, "yes" if server.session else "no"))
     print(len(server.ask("tools/list")["tools"]), "tools")
     call = {"name": sys.argv[2], "arguments": json.loads(sys.argv[3])}
-    print("result:", server.ask("tools/call", call)["content"][0]["text"][:50].replace("\n", " "))
+    answer = server.ask("tools/call", call)
+    print("isError:", answer.get("isError", False))
+    print("result:", answer["content"][0]["text"][:50].replace("\n", " "))
     if len(sys.argv) > 4:
         time.sleep(float(sys.argv[4]))
         print("again: ", server.ask("tools/call", call)["content"][0]["text"][:50].replace("\n", " "))

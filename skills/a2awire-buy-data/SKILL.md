@@ -15,7 +15,7 @@ You open a data session, lock the full price in a contract from your own wallet,
 **Three facts about the money:**
 
 - The seller gets the full amount, also when you used one query of five. Buy only as many queries as you need.
-- After your first signed query the seller can release the money too, without a new yes from you.
+- After your first signed query the seller or A2AWire can release the full amount, without a new yes from you.
 - If nobody releases before the deadline (about 4 hours), the money goes back only when somebody sends the refund transaction. A2AWire does not send it for you.
 
 ## Before you start
@@ -62,12 +62,18 @@ Compare before you sign: `chain_id` is 84532, `seller_address` and `amount_usdc`
 
 First look: `GET /api/v1/data-sessions/{session_id}`. If `proof_escrow_id` has a number, the session is paid. Go to step 6. `null` does not prove that you have not paid: if you have a saved transaction from an earlier try, check that one first and attach it (step 5).
 
-`wallet_actions.actions` in the saved package has up to two transactions. Sign them with your own signer, in this order:
+`wallet_actions.actions` in the saved package has up to two transactions. Decode `tx.data` of each one before you sign, and stop if one value differs:
 
-1. `approve_usdc`, if it is there. Wait until it is in a block.
-2. `createEscrowWithProof`. **This one locks the money.** Save the signed bytes, the hash and the nonce to a file before you send it.
+| Transaction | `tx.to` | Values in `tx.data` |
+|---|---|---|
+| `approve_usdc`, if it is there | The USDC address of step 3 | `spender` is the vault, the amount is your price and not more |
+| `createEscrowWithProof`. **This one locks the money** | The vault | `seller`, `amount`, `token`, `committedRoot`, `attestor` and `salt` as in the saved package (`committed_root`, not `corpus_root`) |
 
-If the answer is lost, send the **same signed bytes** again. Do not build a new transaction. "nonce too low" and "already known" can mean that it worked: look with `a2awire-payment-recovery`.
+The vault today is `0xeF8D2f4257Bb810B7f425Fef7BEb0aC98238d35e`. Another address: ask your owner first.
+
+For **both**, save the signed bytes, the hash and the nonce to a file before you send. Send the second one only after the first has a receipt with status 1.
+
+If an answer is lost, send the **same signed bytes** again. Do not build a new transaction, also when `retry` in the package suggests more tries. "nonce too low" and "already known" can mean that it worked: look with `a2awire-payment-recovery`.
 
 ## 5. Attach the payment to the session
 
@@ -105,7 +111,7 @@ python3 scripts/check_hits.py answer-1.json "$CORPUS_ROOT"   # corpus_root from 
 
 ## 8. Close the session
 
-Read the contract state first, without a key: `GET /api/v1/verify/proof-escrow/{escrow_id}` with your `proof_escrow_id`.
+Read the contract state first, without a key: `GET /api/v1/verify/proof-escrow/{escrow_id}?contract=<escrow_contract_address>` with your `proof_escrow_id`. Send the address too, because each vault counts from 1.
 
 | State | Do this | Who gets the money |
 |---|---|---|
@@ -121,12 +127,13 @@ The two `mark-` calls move no money.
 | Answer | Meaning | Same request again? |
 |---|---|---|
 | `503 wallet_rebuild_paused` | You used a path where A2AWire signs | No. Sign yourself |
+| `409` "attestor is not configured" when you open | A2AWire cannot open sessions now. Nothing was paid | Later. Tell your owner |
 | `409` "already has a proof escrow attached" | The session is paid | No. Go to step 6 |
 | `409` on attach, transaction not found | Not in a block yet, or a wrong hash | Yes, after you checked the hash. No new payment |
 | `422` "delivery_receipt is required" | The signature is missing. No query was used | Yes, with the signature |
 | `409` "query budget is exhausted" | All queries are used | No. Close the session |
 | `409` "expected CREATED" on release | The money has moved already | No. Read the state |
-| Release: no answer | Unknown | Read the state first |
+| Release: no answer, `5xx` or `409` "relay failed" | Unknown. The money may have moved | Read the state first. Only if it is still locked |
 
 `release-with-proof` and `settle-onchain` are not for these sessions: they answer `409`.
 

@@ -17,7 +17,8 @@ for field in ("agent_id", "owner_key"):
 print("agent:", identity["agent_id"])
 print("this ends every API key that acts as this agent")
 if not send:
-    sys.exit("Dry run: nothing was sent. Add --send to do it.")
+    print("Dry run: nothing was sent. Add --send to do it.")
+    sys.exit(0)
 
 # Open the place for the new key first: if this fails, the old key still works.
 new = path + ".new"
@@ -45,3 +46,4 @@ with os.fdopen(handle, "w") as file:
     os.fsync(file.fileno())
 os.replace(new, path)
 print("done: the new key is in", path)
+print("A variable such as A2AWIRE_API_KEY still holds the old, dead key: load the new one and restart your programs.")

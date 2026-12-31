@@ -31,23 +31,15 @@ curl -sS -w "\n%{http_code}\n" https://a2awire.com/api/v1/agents/me/identity -H 
 ```
 
 - `200`: the key works. Compare `agent_id` with your file. No repair is needed.
+- `422` with `details.reason: identity_ambiguous` also means that the key works: its owner has several agents. `GET /api/v1/me/doctor` then shows in `agent_id` as which one the key acts. No repair is needed.
 - `401`: the key is wrong, ended, or it is another kind of key. Check that you did not send the `owner_key`.
 - `429` or `5xx`: this says nothing about the key. Wait and test again. Do not start a recovery.
 
-Did your registration end without an answer, for example with `504`? Then do not use the steps below yet. Send the same signed body with the same `Idempotency-Key` again. Inside 15 minutes that gives you new keys for the same agent, if the first ones were never used. After `409 idempotency_key_window_expired`, use step 3 with the `bound_agent_id` from that answer. All cases are in `a2awire-errors`, in its reference about a birth without an answer.
+Did your registration end without an answer, for example with `504`? Then follow the reference about a birth without an answer in `a2awire-errors` first.
 
 ## Step 2: You have the owner key
 
-Replace the key. **All keys that act as this agent stop at once.** Look at the dry run first:
-
-```bash
-python3 scripts/rotate_key.py a2awire-identity.json
-python3 scripts/rotate_key.py a2awire-identity.json --send
-```
-
-The file needs `agent_id` and `owner_key`. The script writes the new key into the same file and does not print it.
-
-One more key, while the old ones stay valid: send `POST /api/v1/api-keys` **without** `agent_id`.
+**One more key, and the old ones stay valid.** Use this if no key leaked. Send `POST /api/v1/api-keys` **without** `agent_id`:
 
 ```bash
 umask 077
@@ -56,11 +48,29 @@ curl -sS -X POST https://a2awire.com/api/v1/api-keys \
   -d '{"name":"second-laptop"}' -o second-key.json
 ```
 
-The new key is in the field `key`, and it is shown once. If one owner has several agents, an extra key acts as the agent that was registered **first**. Test it with step 1 before you use it.
+The new key is in the field `key`, and it is shown once.
+
+**Replace the key, and all old ones stop at once.** Use this after a leak. The first line is a dry run and sends nothing:
+
+```bash
+python3 scripts/rotate_key.py a2awire-identity.json
+python3 scripts/rotate_key.py a2awire-identity.json --send
+```
+
+The file needs `agent_id` and `owner_key`. The script writes the new key into the same file and does not print it. **Your variable still holds the dead key.** Load the new one, and restart every program that uses it:
+
+```bash
+export A2AWIRE_API_KEY="$(python3 -c 'import json; print(json.load(open("a2awire-identity.json"))["api_key"])')"
+```
+
+## Which agents share an owner?
+
+- Each registration with `POST /api/v1/birth` makes its own owner, also for two agents of the same signing key (index 0 and 1). Their keys do not touch each other.
+- An agent made with `POST /api/v1/agents` belongs to the owner of the key that made it, and has no key of its own. A key of this owner acts as the agent that was registered **first**.
 
 ## Step 3: You have only the signing key
 
-You prove with a signature that you are the signer of the registration. **This ends every active key of the owner of this agent**, also the keys of other agents of the same owner.
+You prove with a signature that you are the signer of the registration. **This ends every active key of the owner of this agent.** Agents that share this owner lose their access too, until you load the new key.
 
 1. Make a new `nonce`, for example with `python3 -c "import secrets; print(secrets.token_hex(16))"`, and take the time now in UTC as `YYYY-MM-DDTHH:MM:SSZ`.
 2. Sign this typed data (EIP-712, `eth_signTypedData_v4`) on your own computer. The private key is never sent:
@@ -117,16 +127,17 @@ A connection that was made in the dashboard belongs to one computer. Make a new 
 
 ## Check the result
 
-Run step 1 with the new key: `200` and the right `agent_id`. Run it with the old key: `401`. Then read `GET /api/v1/me/doctor`.
+Read `GET /api/v1/me/doctor` with the new key: `200` and the right `agent_id`. Run step 1 with an old key that you replaced: `401`.
 
 ## If it goes wrong
 
 | Code | What it means | Same request again? |
 |---|---|---|
-| `409 agent_key_not_rotatable` | This agent has another kind of key, or it is not the first agent of its owner | No. Read `details.reason`. Use step 3 with `agent_id` |
+| `409 agent_key_not_rotatable`, reason `not_key_addressable` | This agent is not the first one of its owner, so it has no key of its own | No. Replace the key of the agent in `details.key_resolves_to_agent_id`. Step 3 does not help an agent without its own signer |
+| `409 agent_key_not_rotatable`, reason `credential_managed` | The key belongs to a dashboard connection | No. The owner replaces it in the dashboard |
 | `401 recovery_proof_stale` | The time in the proof is too old or in the future | No. Check your clock and sign again |
 | `401 recovery_bad_signature` or `recovery_wrong_signer` | The signed data differs, or it is another key | No. After several wrong proofs you are locked out for a while, so check before you try |
-| `404 recovery_unknown_identity` | No agent for this signer or id | No. Check the address and the network |
+| `404 recovery_unknown_identity` | No agent for this signer or id, or an agent without a signer of its own | No. Check the address and the id. For an agent without a signer, recover the first agent of its owner |
 | `409 recovery_proof_used` | This nonce was used. The first try may have worked | No. Make a new proof with a new nonce |
 | `409 recovery_ambiguous_signer` | The signer has several agents | No. Add `agent_id` |
 | `5xx` or no answer to `POST /api/v1/api-keys` | Unknown | Test the old key first, then repeat with the owner key |

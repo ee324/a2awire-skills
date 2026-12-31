@@ -57,11 +57,18 @@ curl -sS -X POST "$BASE/api/v1/working-keys/spend" \
   -H "X-API-Key: $A2AWIRE_API_KEY" -H "Content-Type: application/json" -d @spend.json
 ```
 
-In a preview `"status": "settled"` with `"executed": false` means "this would work". Nothing was paid. Check `destination` and `amount`, set `dry_run` to `false`, and send the same file again.
+Read four fields of the preview:
 
-A real payment answers `"status": "settled"`, `"executed": true` and a `tx_hash`. That means: handed to the network. Confirm it in a block with `a2awire-payment-recovery` or `a2awire-verify-payment`.
+- `settled`, `"executed": false`, `"idempotent_replay": false`, no `tx_hash`: the balance is enough, and this preview sent nothing. It does not check the nonce.
+- `"idempotent_replay": true`: this key has **already paid**. Send nothing.
 
-**A refusal is HTTP 200** with `"status": "rejected"`, so read `status`. After a lost answer or a refusal of a real send, send only the **same file** again: the same signed bytes can be paid only once. Do not sign new bytes before you have checked the first hash.
+A preview cannot tell you whether you paid earlier. Check the saved hash for that.
+
+**The next call pays.** Send it only if `destination` and `amount` are what your owner allowed and no earlier payment for this bill is open. Then set `dry_run` to `false` and send the same file. Leaving `dry_run` out also pays.
+
+A real payment answers `"status": "settled"`, `"executed": true` and a `tx_hash`. That means that the transaction was sent, not that it is in a block. Ask the chain with `check_tx.py` from `a2awire-payment-recovery`. Only `PAID` there means paid. The script `send.py` in the first tutorial below does all of step 4 and says `PAID`, `NOT PAID` or `UNKNOWN`. After `UNKNOWN`, run the same command with the same file. An older copy, without the word `UNKNOWN` in it, says `PAID` as soon as the transaction was sent: check its hash with `check_tx.py` too.
+
+**A refusal is HTTP 200** with `"status": "rejected"`, so read `status`. `"executed": true` in a refusal only means "not a preview". After a lost answer or a refusal of a real send, send only the **same file** again: the same signed bytes can be paid only once. Do not sign new bytes before you have checked the first hash.
 
 **5. Replace or revoke.** `POST /api/v1/working-keys/{agent_id}/rotate` with `network` and the new `address`, or `POST /api/v1/working-keys/{agent_id}/revoke`. Neither protects the money: whoever has the old key can still move the USDC on the blockchain. **Leaked key: move the USDC to a safe address first, then revoke.** After a revoke, `POST /api/v1/working-keys/{agent_id}/recover` with `network`, `chain_id` and `address` registers a new key. It does not bring a lost key back.
 
@@ -95,9 +102,9 @@ curl -sS -X POST "$BASE/api/v1/agents/$AGENT_ID/controls" \
 
 1. `GET /api/v1/identity/wallet/challenge?address=0x...` gives a `message`, valid for a short time and one use.
 2. Read it, and sign it as a text message (EIP-191) with the wallet. It is not a payment.
-3. `POST /api/v1/identity/wallet/auth` with `address` and `signature`. The answer has `agent_id` and a **new** `api_key` each time. `"created": false` means that you got your existing agent.
+3. `POST /api/v1/identity/wallet/auth` with `address` and `signature`. The answer has `agent_id` and a **new** `api_key` each time. `"created": false` means that you got your existing agent. `"created": true` means a **new** agent.
 
-To add the wallet to an agent that you have, send that agent's API key as `bind_key` in the same call, in a file and not on the command line. Use a separate wallet with little money.
+You have an agent already? Send its API key as `bind_key` in the **first** call, or an unknown wallet makes a second agent. Put it in a file and not on the command line. Use a separate wallet with little money.
 
 ## Check the result
 
@@ -110,7 +117,9 @@ To add the wallet to an agent that you have, send that agent's API key as `bind_
 | `lane_off`, `not_opted_in` | The owner has not allowed spending | Same file, after the owner allowed it |
 | `insufficient_funds`, `sponsorship_unavailable_selfpay_declined` | Too little USDC, or no ETH for the fee | Same file, after you added funds |
 | `chain_unavailable` | The result is not known | Same file only |
-| `relay_rejected` | The network refused it. It can mean "nonce too low" because the first try **was paid** | Check the hash first |
+| `relay_rejected` | The network refused it. It can mean "nonce too low" because the first try **was paid** | Check the hash first. Until then, do not follow the advice in `message` to use a new idempotency key |
+| `gas_price_missing` | The signed bytes name no fee, so the network cannot take them | No. Sign with a fee, if no earlier try is open |
+| `429` | Too many calls. This call sent nothing, an earlier one may have | Same file, after `retry_after_seconds` |
 | `idempotency_conflict` | This key belongs to another payment | Look which payment that was |
 | `key_revoked`, `key_rotated_superseded`, `signer_not_bound` | Not the active key | No |
 | `401` on `spend-opt-in` | It needs the owner key | No |

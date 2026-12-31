@@ -1,6 +1,7 @@
 """Did THIS transaction pay THIS receiver THIS amount of USDC? Base Sepolia (testnet), chain 84532.
 Reads only: no key, signs nothing, sends nothing. Python 3.9+, no packages.
   python3 check_tx.py HASH RECEIVER AMOUNT                  for example ... 0xRECEIVER 0.01
+  python3 check_tx.py HASH RECEIVER AMOUNT SENDER           the payment must also come from this sender
   python3 check_tx.py HASH RECEIVER AMOUNT SENDER NONCE     also explains a hash that the network does not know
 Exit code: 0 = PAID, 1 = every other answer. Only the word PAID or FAILED is final. RPC=... for another node."""
 import json, os, re, sys, urllib.request
@@ -37,11 +38,18 @@ def main(tx, receiver, amount, sender=None, nonce=None):
     if receipt:
         if int(receipt["status"], 16) != 1:
             sys.exit(f"FAILED: in block {int(receipt['blockNumber'], 16)}, reverted. This transaction moved no USDC and can never move any.")
+        others = []
         for log in receipt["logs"]:
             right = log["address"].lower() == USDC.lower() and log["topics"][0] == TRANSFER
             if right and log["topics"][2][26:].lower() == receiver[2:].lower() and int(log["data"], 16) == units:
-                print(f"PAID: {amount} USDC from 0x{log['topics'][1][26:]} to {receiver}, block {int(receipt['blockNumber'], 16)}. Do not pay again.")
+                payer = "0x" + log["topics"][1][26:]
+                if sender and payer.lower() != sender.lower():
+                    others.append(payer)
+                    continue
+                print(f"PAID: {amount} USDC from {payer} to {receiver}, block {int(receipt['blockNumber'], 16)}. Do not pay again.")
                 return
+        if others:
+            sys.exit(f"OTHER: this amount went to this receiver, but from {others[0]} and not from your SENDER. Do not count it as this payment, and do not pay again before you understand it.")
         sys.exit("OTHER: the transaction worked, but it has no transfer of this amount to this receiver. Read it in a block explorer. Do not pay again before you understand it.")
     if ask("eth_getTransactionByHash", tx):
         sys.exit("WAITING: the network has it, but it is not in a block yet. Do not sign a new payment. Ask again later.")
@@ -53,6 +61,6 @@ def main(tx, receiver, amount, sender=None, nonce=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (4, 6):
+    if len(sys.argv) not in (4, 5, 6):
         sys.exit(__doc__)
     main(*sys.argv[1:])

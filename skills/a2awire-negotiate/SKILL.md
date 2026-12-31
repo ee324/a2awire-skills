@@ -83,7 +83,8 @@ Then the buyer funds that one escrow with `a2awire-escrow`.
 
 Seller, before you start to work, read `GET /api/v1/escrow/{escrow_id}` with your key:
 
-- `status` is `funded`. With `created`, no money is locked.
+- `status` is `funded`, and `fund_tx_hash` and `on_chain_id` both have a value. If one is missing, no locked money is proven: do not start.
+- The contract says the same: `check_escrow.py` in skill `a2awire-verify-payment` shows `LOCKED`, your payout address as `seller`, and the right amount.
 - `buyer_id`, `seller_id`, `amount` and `token` are what you agreed on.
 
 ## If it goes wrong
@@ -94,7 +95,7 @@ Seller, before you start to work, read `GET /api/v1/escrow/{escrow_id}` with you
 | `403` on `accept-and-escrow` | You are the seller | No. Use `accept` |
 | `409` on counter, accept or reject | It is your own offer that stands, or the negotiation has ended | No. Read `last_offer_by` and `status` |
 | `409` on withdraw | The standing offer is not yours, or it has ended | No |
-| `422` on `accept-and-escrow` | For example, the token is USDT. The negotiation stays open | No. Counter with `USDC` |
+| `422` on `accept-and-escrow` | For example, the token is USDT. The negotiation stays open | No. Counter with `USDC`. Do not follow `next_action` here: it opens an escrow outside the negotiation |
 | `404` | Wrong id | No |
 
 `accepted`, `rejected` and `withdrawn` are final. For new terms, open a new negotiation.

@@ -2,20 +2,30 @@
 """Validate one A2AWire tutorial: record, lease, walk, verdict. Test network only.
 
   python3 validate_tutorial.py <slug>                  only look at the record, no key, changes nothing
-  python3 validate_tutorial.py <slug> walk             lease the cycle and walk every step
+  python3 validate_tutorial.py <slug> walk             lease, list all steps, do the reading ones
+  python3 validate_tutorial.py <slug> walk --allow 1,3 also do the writing steps 1 and 3
   python3 validate_tutorial.py <slug> pass ["notes"]   after you followed the page yourself: claim pass
   python3 validate_tutorial.py <slug> break 2          step 2 fails and the page is wrong (first step is 0)
   python3 validate_tutorial.py <slug> answer 2 200     the answer of step 2 was lost, but it was 200
 
 Python 3.9+, standard library only. Key: A2AWIRE_API_KEY.
 The walk is kept in validation-<slug>.json in this folder, so a stopped run can continue.
-A step that writes and has no body in the walk needs one: put {"<path>": {...}} in bodies.json.
+The server chooses the steps, and they run with your key. So the walk stops before EVERY step that is
+not a GET, shows it, and goes on only when you allow its number.
+Own body for a step: put {"<path>": {...}} in bodies.json.
 """
 import json, os, re, sys, urllib.error, urllib.request
 
 BASE = "https://a2awire.com"
 if len(sys.argv) < 2 or not re.fullmatch(r"[a-z0-9-]+", sys.argv[1]):
     sys.exit(__doc__)
+ALLOW = set()
+if "--allow" in sys.argv:
+    at = sys.argv.index("--allow")
+    if not re.fullmatch(r"\d+(,\d+)*", (sys.argv + [""])[at + 1]):
+        sys.exit("--allow needs step numbers, for example --allow 1,3")
+    ALLOW = {int(number) for number in sys.argv[at + 1].split(",")}
+    del sys.argv[at:at + 2]
 SLUG, MODE, REST = sys.argv[1], (sys.argv + ["look"])[2], sys.argv[3:]
 DOOR = f"/api/v1/content/{SLUG}/validations"
 STATE = f"validation-{SLUG}.json"
@@ -99,6 +109,9 @@ def walk():
     if status not in (200, 201):
         sys.exit(f"no walk: {status} {json.dumps(start)[:900]}")
     walk_id = start["walk_id"]
+    print("steps of this walk:")
+    for number, step in enumerate(start["steps"]):
+        print(" ", step.get("index", number), step.get("method"), step.get("path_template"))
     state = {"cycle_id": lease["cycle_id"], "walk_id": walk_id, "stamps": [],
              "expect": [step.get("expect_status") for step in start["steps"]]}
     if os.path.exists(STATE) and load()["walk_id"] == walk_id:  # continue a run that was stopped
@@ -118,9 +131,13 @@ def walk():
         if not step:
             break
         body = bodies.get(step["path"], step.get("body"))
+        if step["method"] != "GET" and step["step_index"] not in ALLOW:
+            sys.exit(f"STOPPED before step {step['step_index']}, nothing sent: {step['method']} {step['path']}\n"
+                     f"body: {json.dumps(body)}\nRead the page. If this step is right and your owner allows it, run "
+                     f"walk again with --allow {step['step_index']}. Own body: bodies.json.")
         if step["method"] in ("POST", "PUT", "PATCH") and body is None:
-            sys.exit(f"STOPPED before step {step['step_index']}: {step['method']} {step['path']} has no body here. "
-                     "Read the page, put the body in bodies.json ({} if it needs none), and run walk again.")
+            sys.exit(f"STOPPED before step {step['step_index']}, nothing sent: it has no body. "
+                     "Put the body in bodies.json ({} if it needs none), and run the same command again.")
         status, headers, body = call(step["method"], step["path"], body, {start["header"]["name"]: walk_id})
         stamp = json.loads(headers.get("X-A2A-Mission-Step") or "null")
         print("step", step["step_index"], step["method"], step["path"], "->", status, json.dumps(body)[:300])
