@@ -64,7 +64,7 @@ def main():
             for other in re.findall(r"`(a2awire-[a-z0-9-]+)`", text):
                 if other not in names and other not in ("a2awire-skills",):
                     bad(where, f"names a skill that does not exist: {other}")
-            for ref in re.findall(r"\b((?:scripts|references)/[A-Za-z0-9_.-]+\.[a-z]+)", text):
+            for ref in re.findall(r"(?<![/\w])((?:scripts|references)/[A-Za-z0-9_.-]+\.[a-z]+)", text):
                 if not (path.parent / ref).exists():
                     bad(where, f"names a missing file: {ref}")
             if re.search(r"curl[^\n`]*\|\s*(sudo )?(ba|z)?sh\b", text) and not re.search(r"(?i)(do not|never)[^\n]*pipe", text):
