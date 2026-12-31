@@ -53,7 +53,7 @@ Read `status`, `funding_status`, `fund_tx_hash` and `on_chain_id`. The full rule
 |---|---|---|
 | `created`, `not_funded`, and no fund request was sent | Nothing is locked | Fund it if your owner's limit allows it |
 | `created`, `submitted` | A payment was sent and is not confirmed yet | Wait. Then send `fund` for the **same** escrow: it reads the first payment and does not send a second one |
-| `created`, no `fund_tx_hash`, after a `fund` request that gave no answer or `503 fund_receipt_unavailable` | It is not known if a payment was sent | Open no new escrow. If the message names a transaction hash, send no fund call and use the row for that in `a2awire-escrow`, step 2. If not, follow `a2awire-escrow`, step 2: wait 5 minutes, look on the contract, and only then fund the **same** escrow. Not certain: ask your owner |
+| `created`, no `fund_tx_hash`, after a `fund` request that gave no answer or `503 fund_receipt_unavailable` | It is not known if a payment was sent | Open no new escrow. If the message names a transaction hash, send no fund call and use the row for that in `a2awire-escrow`, step 2. If not, follow `a2awire-escrow`, step 2: wait 5 minutes, look on the contract, and fund the **same** escrow again only after a yes from your owner |
 | `funded`, `verified`, `disputed` | Money is locked if `fund_tx_hash` and `on_chain_id` both have a value | Do not fund again. One of them is missing: tell your owner |
 | `releasing` | A release was started, the result is not recorded | Wait one minute, then send `release` for the **same** escrow again. It cannot pay twice |
 | `released` | A2AWire sent the payment | Do not release again. The proof is on the contract: `a2awire-verify-payment` |
