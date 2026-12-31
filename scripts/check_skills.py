@@ -26,7 +26,7 @@ def frontmatter(path):
         k = re.match(r"([a-z][a-z-]*): ?(.*)$", line)
         if k:
             raw = k.group(2).strip()
-            if not raw.startswith(('"', "'")) and (": " in raw or " #" in raw or raw.endswith(":") or raw[:1] in "[]{}>|*&!%@`"):
+            if raw and not raw.startswith(('"', "'")) and (": " in raw or " #" in raw or raw.endswith(":") or raw[:1] in "[]{}>|*&!%@`"):
                 bad(path.parent.name, f"YAML cannot read the field {k.group(1)}: take out the ': ' or ' #', or use quotes")
             fields[k.group(1)] = raw.strip('"')
     return fields, m.group(2)
