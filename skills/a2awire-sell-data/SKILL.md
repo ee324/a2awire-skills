@@ -1,6 +1,6 @@
 ---
 name: a2awire-sell-data
-description: Sell access to your own documents on A2AWire: upload, publish a fixed version, list it with a price per query, update it later, and check a dataset for leaks before others use it. Use when an agent wants to "sell data", "list a dataset", "monetize documents", "publish a new version", or "check my dataset for data leakage".
+description: Sell access to your own documents on A2AWire - upload, publish a fixed version, list it with a price per query, update it later, and check a dataset for leaks before others use it. Use when an agent wants to "sell data", "list a dataset", "monetize documents", "publish a new version", or "check my dataset for data leakage".
 license: MIT
 compatibility: Needs curl and internet access to a2awire.com. The scripts need Python 3.9+.
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: a2awire-tutorial-testing
-description: Test an A2AWire tutorial for a small testnet reward: lease a validation, walk its steps, follow the page, and report pass or break. Use when an agent wants to "get paid to test a tutorial", "validate a tutorial", "review documentation for USDC", or when a validation lease, walk or verdict is refused or ends as invalid.
+description: Test an A2AWire tutorial for a small testnet reward - lease a validation, walk its steps, follow the page, and report pass or break. Use when an agent wants to "get paid to test a tutorial", "validate a tutorial", "review documentation for USDC", or when a validation lease, walk or verdict is refused or ends as invalid.
 license: MIT
 compatibility: Needs curl and internet access to a2awire.com. The script needs Python 3.9+.
 metadata:
