@@ -9,17 +9,19 @@ os.umask(0o077)  # new files are only for this user
 if os.stat(".").st_mode & 0o077:
     raise SystemExit("Other users can open this folder. Run: chmod 700 .")
 RULES = json.load(open("rules.json"))  # read once, at the start
-if not os.path.exists("key.txt"):
-    open("key.txt", "x").write(Web3().eth.account.create().key.hex())
 w3 = Web3(Web3.HTTPProvider(RULES["rpc"]))
-ME = w3.eth.account.from_key(open("key.txt").read().strip())
 ABI = [{"name": "transfer", "type": "function", "stateMutability": "nonpayable", "outputs": [{"type": "bool", "name": ""}],
         "inputs": [{"type": "address", "name": "to"}, {"type": "uint256", "name": "value"}]}]
-WALLET = f"{RULES['chain_id']}/{ME.address}"  # each wallet counts its own payments on each chain
 USDC = w3.eth.contract(address=RULES["usdc"], abi=ABI)
+if os.path.exists("key.txt") != os.path.exists("paid.db"):
+    raise SystemExit("key.txt and paid.db must stay together. Do not start again: a person must first compare old payments with open bills.")
 db = sqlite3.connect("paid.db", isolation_level=None)
 db.executescript("""PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;  -- a second signer in this folder stops here
     CREATE TABLE IF NOT EXISTS paid (bill TEXT PRIMARY KEY, units INT, at REAL, raw TEXT, tx TEXT, state TEXT, nonce INT, wallet TEXT); COMMIT""")
+if not os.path.exists("key.txt"):  # only at the very first start
+    open("key.txt", "x").write(Web3().eth.account.create().key.hex())
+ME = w3.eth.account.from_key(open("key.txt").read().strip())
+WALLET = f"{RULES['chain_id']}/{ME.address}"  # each wallet counts its own payments on each chain
 
 
 def finish(bill, raw, tx):

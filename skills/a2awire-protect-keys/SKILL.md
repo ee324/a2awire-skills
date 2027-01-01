@@ -98,11 +98,12 @@ curl -s -X POST http://127.0.0.1:28960/ -d '{"payee":"hosting","bill":"A-17","am
 | `failed`, `already failed` | No | Tell the owner. Do not choose a new number yourself |
 | `refused` with a limit, a payee or the hours | Not by this request | Tell the owner. Do not split the bill to get below a limit |
 
-**Is `key.txt` or `paid.db` gone?** Stop the signer, and do not start it again, also not in a new folder: the same bills could be paid a second time. A person must first compare the old payments with the open bills.
+**Is `key.txt` or `paid.db` gone?** If one of them is missing, the signer does not start. Do not make a new folder for the old bills: they could be paid a second time. A person must first compare the old payments with the open bills.
 
 ## Limits
 
-- The agent can still use up what the rules allow.
+- The agent can still use up what the rules allow. The 24-hour limit also counts bills that failed.
+- A payment that stays `unknown` blocks all new bills. That is on purpose. The owner follows https://a2awire.com/content/protect-ai-agent-wallet-from-prompt-injection/#what-if-unknown-stays
 - The signer trusts every program on its machine. Do not open its port to the internet.
 - Tested on macOS with a local chain, a fake model and made-up keys. Not tested: Linux, Windows, real USDC.
 
