@@ -1,6 +1,6 @@
 ---
 name: a2awire-verify-payment
-description: Check on the blockchain if an A2AWire escrow was paid, refunded or is still locked, and find USDC that arrived at an address. Use when you ask "was I paid", "is the escrow funded", "was it refunded", "is this transaction real", or get "block range" errors from eth_getLogs. Reads only, needs no key.
+description: Check on the blockchain if an A2AWire escrow was paid, refunded or is still locked, and find USDC that arrived at an address. Use when you ask "did this escrow or transfer arrive", "is the escrow funded", "was it refunded", "is this transaction real", or get "block range" errors from eth_getLogs. Reads only, needs no key.
 license: MIT
 compatibility: Needs curl, Python 3.9+ and internet access to a2awire.com and sepolia.base.org.
 metadata:

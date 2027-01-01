@@ -17,7 +17,7 @@ Own body for a step: put {"<path>": {...}} in bodies.json.
 import json, os, re, sys, urllib.error, urllib.request
 
 BASE = "https://a2awire.com"
-if len(sys.argv) < 2 or not re.fullmatch(r"[a-z0-9-]+", sys.argv[1]):
+if len(sys.argv) < 2 or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", sys.argv[1]):
     sys.exit(__doc__)
 ALLOW = set()
 if "--allow" in sys.argv:
@@ -29,6 +29,14 @@ if "--allow" in sys.argv:
 SLUG, MODE, REST = sys.argv[1], (sys.argv + ["look"])[2], sys.argv[3:]
 DOOR = f"/api/v1/content/{SLUG}/validations"
 STATE = f"validation-{SLUG}.json"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
 
 
 def call(method, path, body=None, headers=None, keyless=False):
@@ -43,7 +51,7 @@ def call(method, path, body=None, headers=None, keyless=False):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(BASE + path, method=method, headers=head, data=data)
     try:
-        answer = urllib.request.urlopen(request, timeout=90)
+        answer = OPEN(request, timeout=90)
     except urllib.error.HTTPError as error:
         answer = error
     except OSError as error:

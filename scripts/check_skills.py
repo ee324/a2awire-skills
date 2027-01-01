@@ -84,6 +84,8 @@ def main():
                 ast.parse(f.read_text(), feature_version=(3, 9))
             except SyntaxError as e:
                 bad(f"{name}/{f.name}", f"not valid for Python 3.9: {e}")
+            if re.search(r"X-API-Key|X-Owner-Key|Authorization", f.read_text()) and "NoRedirect" not in f.read_text():
+                bad(f"{name}/{f.name}", "sends a key, but follows redirects: use the NoRedirect opener")
     print(f"{len(skills)} skills, {len(problems)} problems")
     print("\n".join(problems))
     return 1 if problems else 0

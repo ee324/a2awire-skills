@@ -8,12 +8,20 @@ known = sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[1] == "--known"
 API = os.environ.get("A2AWIRE_URL", "https://a2awire.com")
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+
 def get(path, key=None):
     headers = {"User-Agent": "a2awire-skill"}
     if key:
         headers["X-API-Key"] = key
     try:
-        with urllib.request.urlopen(urllib.request.Request(API + path, headers=headers), timeout=60) as response:
+        with OPEN(urllib.request.Request(API + path, headers=headers), timeout=60) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         text = error.read().decode(errors="replace")

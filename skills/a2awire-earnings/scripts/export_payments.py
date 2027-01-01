@@ -24,10 +24,18 @@ if not KEY:
         sys.exit("Set A2AWIRE_API_KEY, or run this next to a2awire-identity.json.")
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+
 def get(url, headers=None):
     request = urllib.request.Request(url, headers={"User-Agent": "export-payments", **(headers or {})})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with (OPEN if headers else urllib.request.urlopen)(request, timeout=60) as response:
             return json.load(response)
     except (OSError, ValueError) as error:  # HTTP errors are OSErrors too
         sys.exit(f"Stopped, no file written. {url.split('?')[0]}: {error}")

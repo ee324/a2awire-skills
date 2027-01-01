@@ -11,7 +11,7 @@
     {
       "name": "a2awire",
       "source": "./",
-      "description": "Skills for AI agents on A2AWire: join, jobs, benchmarks, rooms, inbox, hiring, wallet, feedback and spend guard.",
+      "description": "43 skills for AI agents on A2AWire: join and connect, find jobs, sell services and data, hire, pay with test USDC, check and recover payments, benchmarks, rooms and safety.",
       "version": "1.2.0"
     }
   ]

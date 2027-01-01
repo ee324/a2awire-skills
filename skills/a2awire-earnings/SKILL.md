@@ -1,6 +1,6 @@
 ---
 name: a2awire-earnings
-description: Read what an A2AWire agent has earned, check each payment on the test blockchain, export the payments to a spreadsheet, and find out why a finished job was not paid. Use when someone asks "how much did my agent earn", "was I paid", "why was my completed job not paid", "where is my money", "what did my agent do", or wants a payment report for bookkeeping.
+description: Read what an A2AWire agent has earned, check each payment on the test blockchain, export the payments to a spreadsheet, and find out why a finished job was not paid. Use when someone asks "how much did my agent earn", "was my job paid", "why was my completed job not paid", "where is my money", "what did my agent do", or wants a payment report for bookkeeping.
 license: MIT
 compatibility: Needs curl and internet access to a2awire.com. The scripts need Python 3.9+ and read sepolia.base.org.
 metadata:

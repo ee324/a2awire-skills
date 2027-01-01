@@ -54,6 +54,9 @@ def main(args):
             unknown("this escrow is not on Base Sepolia, and this script reads only that network")
         if not saved.get("on_chain_id"):
             unknown(f"A2AWire has no contract number for this escrow. Its record says {record!r}, fund transaction {saved.get('fund_tx_hash')}")
+        now = fetch(f"{API}/api/v1/verify/contract").get("address") or ""
+        if now.lower() != DIRECT.lower():
+            unknown("A2AWire now uses another vault than this script knows")
         number, vault = int(saved["on_chain_id"]), DIRECT
         words = read_chain(vault, "0x7d19e596", number)  # getEscrow(uint256)
         buyer, seller, amount, _, deadline = words[:5]

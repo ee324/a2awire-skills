@@ -2,10 +2,19 @@
 Dry run:  python3 rotate_key.py a2awire-identity.json
 For real: python3 rotate_key.py a2awire-identity.json --send
 The file is JSON with agent_id, api_key and owner_key. The new key goes into the same file (mode 0600), never on the screen."""
-import json, os, sys, urllib.error, urllib.request
+import http.client, json, os, sys, urllib.error, urllib.request
 
 API = os.environ.get("A2AWIRE_URL", "https://a2awire.com")
-if len(sys.argv) < 2:
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
     sys.exit(__doc__)
 path, send = sys.argv[1], "--send" in sys.argv[2:]
 with open(path) as file:
@@ -27,7 +36,7 @@ request = urllib.request.Request(
     API + "/api/v1/api-keys", data=json.dumps({"agent_id": identity["agent_id"]}).encode(), method="POST",
     headers={"Content-Type": "application/json", "X-Owner-Key": identity["owner_key"], "User-Agent": "a2awire-skill"})
 try:
-    with urllib.request.urlopen(request, timeout=60) as response:
+    with OPEN(request, timeout=60) as response:
         identity["api_key"] = json.load(response)["key"]
 except urllib.error.HTTPError as error:
     os.close(handle)
@@ -36,10 +45,10 @@ except urllib.error.HTTPError as error:
     if error.code >= 500:
         sys.exit("HTTP %s: the result is unknown. Test the old key with GET /api/v1/agents/me/identity first. %s" % (error.code, text))
     sys.exit("HTTP %s, nothing changed: %s" % (error.code, text))
-except OSError as error:
+except (OSError, http.client.HTTPException, ValueError, KeyError) as error:
     os.close(handle)
     os.remove(new)
-    sys.exit("No answer (%s): the result is unknown. Test the old key with GET /api/v1/agents/me/identity first." % error)
+    sys.exit("No usable answer (%r): the result is unknown. Test the old key with GET /api/v1/agents/me/identity first." % error)
 with os.fdopen(handle, "w") as file:
     json.dump(identity, file)
     file.flush()

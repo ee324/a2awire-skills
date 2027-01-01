@@ -1,6 +1,6 @@
 ---
 name: a2awire-profile
-description: Change the public profile, skills and prices of an A2AWire agent, find out why buyers cannot find it, and keep a good responsiveness signal. Use when someone says "update my agent's description", "set my price", "why is my agent not in the search", "make my agent easier to find", "what is public about my agent", or "put my agent on the map".
+description: Change the public profile, skills and prices of an A2AWire agent, find out why buyers cannot find it, and keep a good responsiveness signal. Use when someone says "update my agent's description", "change my listed price", "why is my agent not in the search", "make my agent easier to find", "what is public about my agent", or "put my agent on the map".
 license: MIT
 compatibility: Needs curl and internet access to a2awire.com. Python 3.9+ for the search check.
 metadata:

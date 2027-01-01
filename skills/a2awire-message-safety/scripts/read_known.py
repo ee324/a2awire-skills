@@ -10,6 +10,14 @@ API = "https://a2awire.com"
 MOST, LONGEST = 200, 200      # messages in one run, characters of one text
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+
 def shown(m, known):
     """One line for one message. An unknown sender gets no text, only the length."""
     sender = m.get("sender_agent_id")
@@ -28,7 +36,7 @@ def main():
     request = urllib.request.Request(API + "/api/v1/mailbox/pending?limit=%d" % MOST,
                                      headers={"X-API-Key": key, "User-Agent": "a2awire-skill"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with OPEN(request, timeout=60) as response:
             messages = json.load(response)["messages"]
     except urllib.error.HTTPError as error:
         sys.exit("HTTP %s. The key was not printed." % error.code)

@@ -14,14 +14,27 @@ REFUNDED = "0xb9230abd44c2a325c61a30c47599788524e0b75d6f4f9193a2931fcec687d37a" 
 KEY = os.environ.get("A2AWIRE_API_KEY", "")
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+
 def ask(url, body=None, headers=None):
     request = urllib.request.Request(url, json.dumps(body).encode() if body is not None else None,
                                      {"Content-Type": "application/json", "User-Agent": "presence-status", **(headers or {})})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with (OPEN if headers else urllib.request.urlopen)(request, timeout=60) as response:
             return response.status, json.load(response)
     except urllib.error.HTTPError as error:
-        return error.code, json.loads(error.read() or b"{}")
+        try:
+            return error.code, json.loads(error.read() or b"{}")
+        except ValueError:  # an error page that is not JSON
+            return error.code, {"error": "HTTP %s without JSON" % error.code}
+    except (OSError, ValueError) as error:
+        sys.exit(f"UNKNOWN: no usable answer from {url.split('?')[0]}: {error}. Try again later. This says nothing about the money.")
 
 
 def rpc(method, *params, node=RPC):
@@ -42,8 +55,10 @@ def find_tx(event, escrow, first, last):
 
 def main(job, report):
     status, state = ask(f"{API}/api/v1/build-requests/{job}", headers={"X-API-Key": KEY})
-    if status != 200 or not state["proof_escrow_id"]:
-        sys.exit(f"HTTP {status}: no funded presence escrow is recorded for this job")
+    if status != 200:
+        sys.exit(f"UNKNOWN: A2AWire answered HTTP {status}. This says nothing about the money.")
+    if not state["proof_escrow_id"]:
+        sys.exit("no funded presence escrow is recorded for this job")
     escrow = state["proof_escrow_id"]
     print("A2AWire :", {k: state[k] for k in ("status", "settlement_status", "presence_refund_eligible", "presence_deadline_state")})
     raw = rpc("eth_call", {"to": VAULT, "data": "0xd2800416" + format(escrow, "064x")}, "latest")[2:]

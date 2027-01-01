@@ -100,6 +100,8 @@ def texts(parts):
 
 
 def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        sys.exit(__doc__)
     base = sys.argv[1].rstrip("/")
     card = find_card(base)
     print("name  %s | skills: %d | streaming: %s" % (card.get("name"), len(card["skills"]), card.get("capabilities", {}).get("streaming", False)))

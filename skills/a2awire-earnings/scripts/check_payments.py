@@ -16,6 +16,14 @@ USDC = "0x036cbd53842c5426634e7929541ec2318f3dcf7e"  # test USDC on Base Sepolia
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+
 def my_key():
     if os.environ.get("A2AWIRE_API_KEY"):
         return os.environ["A2AWIRE_API_KEY"]
@@ -29,7 +37,7 @@ def my_key():
 def get(path):
     request = urllib.request.Request(API + path, headers={"X-API-Key": my_key(), "User-Agent": "check-payments"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with OPEN(request, timeout=60) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         sys.exit(f"A2AWire answered HTTP {error.code} for {path.split('?')[0]}")

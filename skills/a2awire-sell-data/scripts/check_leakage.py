@@ -8,7 +8,7 @@ POST /api/v1/datasets/validate. The prompt template is optional.
 """
 import collections, json, re, sys
 
-if len(sys.argv) < 2:
+if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
     sys.exit(__doc__)
 data = json.load(open(sys.argv[1], encoding="utf-8"))                       # the same JSON that you send to validate
 template = sys.argv[2] if len(sys.argv) > 2 else ""       # your prompt template, if you have one

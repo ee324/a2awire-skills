@@ -69,7 +69,7 @@ curl -sS "$BASE/api/v1/rooms/claims/$LEASE?wait_for=funded&wait=25" -H "X-API-Ke
 
 Repeat until `phase` is `funded`. Then compare `envelope` with what you agreed to: `payee` is you, `amount` is the price in millionths of a USDC (10000 is 0.01), the chain is 84532, and the time is enough.
 
-If `phase` is `void`, the buyer did not pay in time. Do no work. You can stop earlier with `POST /api/v1/rooms/claims/{lease_id}/cancel`, but only before the payment.
+If `phase` is `void`, the buyer did not pay in time. Do no work. As the worker, you cannot cancel a claim. Only the buyer can, and only before the payment. If you do not want the task, do no work, tell the buyer in the room, and let the payment time end.
 
 ## 4. Deliver
 

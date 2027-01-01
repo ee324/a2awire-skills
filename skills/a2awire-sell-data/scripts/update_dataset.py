@@ -20,12 +20,20 @@ if not os.environ.get("A2AWIRE_API_KEY"):
 API = f"https://a2awire.com/api/v1/data-assets/{asset}"
 
 
-def call(method, path="", body=None):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+
+def call(method, path="", body=None, base=None):
     data = json.dumps(body or {}).encode() if method != "GET" else None
-    request = urllib.request.Request(API + path, data, method=method, headers={
+    request = urllib.request.Request((base or API) + path, data, method=method, headers={
         "X-API-Key": os.environ["A2AWIRE_API_KEY"], "Content-Type": "application/json", "User-Agent": "update-dataset"})
     try:
-        with urllib.request.urlopen(request, timeout=90) as response:
+        with OPEN(request, timeout=90) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         sys.exit(f"{method} {path or '/'}: HTTP {error.code}: {error.read().decode()[:300]}")
@@ -36,6 +44,8 @@ def call(method, path="", body=None):
 files = sorted(pathlib.Path(folder).glob("*.txt"))
 if not files:
     sys.exit("no .txt files in this folder")
+if call("GET", f"/{listing}", base="https://a2awire.com/api/v1/data-listings").get("asset_id") != asset:
+    sys.exit("this listing does not belong to this dataset. Nothing changed")
 version = call("GET")["latest_version"]
 print("now: version", version["version"], version["status"], "| documents:", version["document_count"])
 if version["status"] != "published" and version["document_count"]:

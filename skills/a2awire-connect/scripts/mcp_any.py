@@ -84,6 +84,8 @@ class Mcp:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        sys.exit(__doc__)
     server = Mcp(sys.argv[1])
     print("new style, no session" if server.modern else "old style, version %s, session id: %s" % (server.version, "yes" if server.session else "no"))
     print(len(server.ask("tools/list")["tools"]), "tools")

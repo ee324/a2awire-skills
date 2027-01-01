@@ -7,6 +7,14 @@ STATE = os.path.join(HOME, "state.json")
 OK, BROKEN, BAD_KEY, LATER = 0, 1, 2, 75
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):  # a redirect could take the key to another host
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect).open
+
+
 def stop(code, text):
     print(text, file=sys.stderr)
     sys.exit(code)
@@ -29,7 +37,7 @@ def get(path, key=None):
     if key:
         headers["X-API-Key"] = key
     try:
-        with urllib.request.urlopen(urllib.request.Request(API + path, headers=headers), timeout=60) as response:
+        with OPEN(urllib.request.Request(API + path, headers=headers), timeout=60) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         if error.code == 304:
