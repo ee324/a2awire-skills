@@ -68,6 +68,8 @@ A cancel is the same trick: 0 ETH to yourself with the same nonce. It is a race.
 | `gas required exceeds allowance` | The word "allowance" here is the gas limit, not a token approval. Often there is no ETH, or the call reverts | Check the ETH balance and the revert reason. Setting the gas by hand only pays for a failure |
 | `transfer amount exceeds balance` | Too little USDC. Perhaps because the first try was paid | Look at the outgoing transfers |
 | `transfer amount exceeds allowance` | The approval is too small, **or already used by a payment that worked** | Step 5. Do not approve first |
+| "Session not found", "Session terminated" (MCP) | The tool can have paid **before** this error | Look at the payment. Then a new session. Never call again blindly |
+| "The invoice is paid" from `codex exec` or `claude -p`, exit code 0 | No proof. A refused tool call ends the same way | Look at the payment. Read the events of `codex exec --json`, or `permission_denials` of `claude -p --output-format json` |
 | `insufficient funds for gas` | Too little ETH in the sender wallet | Add ETH. The same signed bytes can be sent again |
 
 These errors can come with HTTP 200. Read `error` in the JSON.

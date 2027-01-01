@@ -1,4 +1,5 @@
 """A small MCP client for new servers (no session) and old servers (session id).  Python 3.9+, no packages.
+Not for a call that pays: after a 404 it repeats the call by itself.
 Run: python3 mcp_any.py URL TOOL JSON [seconds to wait before a second call]
 On the command line it sends no key (guest) and prints only the first 50 characters of a result."""
 import json, sys, time, urllib.error, urllib.request

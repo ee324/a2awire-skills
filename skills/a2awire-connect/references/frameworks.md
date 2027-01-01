@@ -28,5 +28,5 @@ The install lines and the class names come from these pages. They were not check
 |---|---|
 | Fewer tools than expected, no error | A guest session: the key is wrong or missing |
 | The run ends while tools load | The timeout of the framework is too short |
-| "Session not found" | The session ended. Connect again |
+| "Session not found" | The session ended. Connect again. Was it a call that pays? Look first if it went through: with the Python MCP SDK this error can come after the tool has already paid |
 | `isError: true` with HTTP `200` | The tool refused. Read its text |
