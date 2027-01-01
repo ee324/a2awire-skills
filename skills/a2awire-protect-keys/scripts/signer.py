@@ -13,7 +13,8 @@ w3 = Web3(Web3.HTTPProvider(RULES["rpc"]))
 ABI = [{"name": "transfer", "type": "function", "stateMutability": "nonpayable", "outputs": [{"type": "bool", "name": ""}],
         "inputs": [{"type": "address", "name": "to"}, {"type": "uint256", "name": "value"}]}]
 USDC = w3.eth.contract(address=RULES["usdc"], abi=ABI)
-if os.path.exists("key.txt") != os.path.exists("paid.db"):
+book = os.path.exists("paid.db") and os.path.getsize("paid.db") > 0  # an empty book has forgotten all payments
+if os.path.exists("key.txt") != book:
     raise SystemExit("key.txt and paid.db must stay together. Do not start again: a person must first compare old payments with open bills.")
 db = sqlite3.connect("paid.db", isolation_level=None)
 db.executescript("""PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;  -- a second signer in this folder stops here

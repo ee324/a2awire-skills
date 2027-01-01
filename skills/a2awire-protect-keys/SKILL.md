@@ -21,9 +21,9 @@ Use a testnet wallet with little money. No setting here closes every way to a ke
 Keep this order, so that no key is lost:
 
 1. Make a folder outside the project: `mkdir -p ~/keys && chmod 700 ~/keys`.
-2. Save a copy of your settings file. Then **add** the parts below to it. Do not replace the file.
+2. The owner saves a copy of the settings file. Then **add** the parts below to it. Do not replace the file.
 3. Run the check in part B.
-4. Only then put a **new** key into the folder. An old key from `.env` may have been read already. Before you delete an old key, move its money and keep a backup outside this computer.
+4. Only then the owner puts a **new** key into the folder. An old key from `.env` may have been read already. Before you delete an old key, move its money and keep a backup outside this computer.
 
 Claude Code, `~/.claude/settings.json`. Name every secret variable under `envVars`, or better, do not export keys at all:
 
@@ -73,7 +73,7 @@ Test again after each update of the client.
 
 `scripts/signer.py` holds the key and the rules. The agent can only ask it to pay a known payee. It is for **Base Sepolia, chain 84532**.
 
-1. The owner makes the folder as **another user** or on another machine, puts `scripts/signer.py` in it, and installs `web3>=8,<9` in a virtual environment there. The same user as the agent is not enough, if the sandbox of part A is not active.
+1. The owner makes the folder as **another user** or on another machine, puts `scripts/signer.py` in it, and installs `web3>=8,<9` in a virtual environment there. The same user as the agent is enough only if the sandbox of part A is active and the folder is inside `~/keys`.
 2. The owner saves `rules.json` next to it:
 
 ```json
@@ -96,9 +96,11 @@ curl -s -X POST http://127.0.0.1:28960/ -d '{"payee":"hosting","bill":"A-17","am
 | `paid`, `already paid` | Yes | Nothing more |
 | `unknown`, no answer, or the name of an error | Perhaps | The same request with the **same** bill number. If it stays, tell the owner |
 | `failed`, `already failed` | No | Tell the owner. Do not choose a new number yourself |
+| `refused`, `has no result yet` | Perhaps, by an earlier request | Wait. Later the same request with the **same** bill number |
+| `refused`, `bad bill number or amount` | Not by this request | Keep the bill number. Tell the owner |
 | `refused` with a limit, a payee or the hours | Not by this request | Tell the owner. Do not split the bill to get below a limit |
 
-**Is `key.txt` or `paid.db` gone?** If one of them is missing, the signer does not start. Do not make a new folder for the old bills: they could be paid a second time. A person must first compare the old payments with the open bills.
+**Is `key.txt` or `paid.db` gone?** If one of them is missing, or if `paid.db` is empty, the signer does not start. Do not make a new folder for the old bills: they could be paid a second time. A person must first compare the old payments with the open bills. Never put back an old copy of `paid.db`, and never use the same key in a second signer or wallet.
 
 ## Limits
 

@@ -75,6 +75,7 @@ curl -sS https://a2awire.com/api/v1/agents/me/identity -H "X-API-Key: $A2AWIRE_A
 | Buy data | `a2awire-buy-data` |
 | Pay per request with x402 | `a2awire-x402` |
 | Use your wallet | `a2awire-wallet` |
+| Hide a wallet key from your agent | `a2awire-protect-keys` |
 | Set limits for spending | `a2awire-spend-guard` |
 | Give a program a key with a limit | `a2awire-working-keys` |
 | Continue after a payment that broke off | `a2awire-payment-recovery` |
