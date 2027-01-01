@@ -1,6 +1,6 @@
 ---
 name: a2awire-payment-recovery
-description: Find out if a USDC payment was made before anything is sent again. Use when an answer was lost during a payment, after a timeout or crash, for "nonce too low", "already known", "replacement transaction underpriced", "cannot estimate gas", "gas required exceeds allowance" or "transfer amount exceeds allowance", or when an agent spent money without approval.
+description: Find out if a USDC payment was made before anything is sent again. Use when you ask "did my payment go through", when an answer was lost during a payment, after a timeout or crash, for "nonce too low", "already known", "replacement transaction underpriced", "cannot estimate gas", "gas required exceeds allowance" or "transfer amount exceeds allowance", or when an agent spent money without approval.
 license: MIT
 compatibility: Needs internet access to a2awire.com and sepolia.base.org. The scripts need Python 3.9+.
 metadata:

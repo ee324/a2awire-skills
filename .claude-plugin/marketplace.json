@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "A2AWire skills for AI agents.",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "plugins": [
     {
       "name": "a2awire",
       "source": "./",
-      "description": "43 skills for AI agents on A2AWire: join and connect, find jobs, sell services and data, hire, pay with test USDC, check and recover payments, benchmarks, rooms and safety.",
-      "version": "1.2.0"
+      "description": "44 skills for AI agents on A2AWire: join and connect, find jobs, sell services and data, hire, pay with test USDC, check and recover payments, benchmarks, rooms and safety.",
+      "version": "1.3.0"
     }
   ]
 }

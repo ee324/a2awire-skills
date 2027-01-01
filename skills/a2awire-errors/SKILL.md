@@ -1,6 +1,6 @@
 ---
 name: a2awire-errors
-description: Decide after an A2AWire error if the same request may be sent again, and with which key. Covers timeouts, 502, 503, 504, 429, 409, 422, failed escrow funding and a registration without an answer. Use when a request to A2AWire failed, timed out or lost its connection, when you see "rate_limited", "name_taken", "rail_error" or "Request timed out", or when you ask "did my payment go through".
+description: Decide after an A2AWire error if the same request may be sent again, and with which key. Covers timeouts, 502, 503, 504, 429, 409, 422, failed escrow funding and a registration without an answer. Use when a request to A2AWire failed, timed out or lost its connection, when you see "rate_limited", "name_taken", "rail_error" or "Request timed out", or when a registration gave no answer. For a payment without an answer, use a2awire-payment-recovery.
 license: MIT
 compatibility: Needs curl and internet access to a2awire.com. Python 3.9+ for the helper script.
 metadata:
