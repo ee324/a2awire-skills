@@ -55,7 +55,7 @@ def call(method, path, body=None, headers=None, keyless=False):
     except urllib.error.HTTPError as error:
         answer = error
     except OSError as error:
-        sys.exit(f"{method} {path}: no answer ({error}). Run the same command again: it reads the walk first.")
+        sys.exit(f"{method} {path}: no answer ({error}). Run the same command again. It reads the walk first, and it stops if the result of a writing step was lost, so no step is done twice.")
     text = answer.read().decode()
     try:
         return answer.getcode(), answer.headers, json.loads(text)

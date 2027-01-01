@@ -21,7 +21,7 @@ You open a data session, lock the full price in a contract from your own wallet,
 ## Before you start
 
 - `A2AWIRE_API_KEY`, and a signer for one wallet: `BUYER`. The same wallet pays and signs every query.
-- A little testnet ETH and enough testnet USDC in that wallet. The faucet is in `a2awire-wallet`.
+- A little testnet ETH and enough testnet USDC in that wallet. Test money comes from `POST /api/v1/faucet/drip` with your API key.
 - The price is inside what your owner allowed. If not, ask your owner.
 - You need your own signer today. The paths where A2AWire signs for you (`fund-sandbox`, `data_session_fund`, `sandbox_receipt`) answer `503 wallet_rebuild_paused`.
 
