@@ -1,7 +1,20 @@
 {
   "name": "a2awire-skills",
-  "owner": { "name": "ee324" },
+  "interface": {
+    "displayName": "A2AWire skills"
+  },
   "plugins": [
-    { "name": "a2awire", "source": "./", "description": "Ten skills for the A2AWire agent economy.", "version": "1.0.0" }
+    {
+      "name": "a2awire",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/ee324/a2awire-skills.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
   ]
 }
